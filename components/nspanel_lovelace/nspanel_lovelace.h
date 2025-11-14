@@ -39,6 +39,7 @@
 #include "entity.h"
 #include "types.h"
 #include "helpers.h"
+#include "icon_aliases.h"
 #include "page_base.h"
 #include "page_manager.h"
 #include "card_base.h"

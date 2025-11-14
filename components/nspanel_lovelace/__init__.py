@@ -31,6 +31,7 @@ card_ids: dict[str] = {}
 entity_ids: dict[str] = {}
 entity_id_index = 0
 uuid_index = 0
+item_counter: dict[str, int] = {}  # Track item count per card to avoid name collisions
 iconJson = None
 translationJson = None
 make_shared = cg.std_ns.class_("make_shared")
@@ -153,6 +154,9 @@ CONF_CARD_HIDDEN = "hidden"
 CONF_CARD_TITLE = "title"
 CONF_CARD_ENTITIES = "entities"
 CONF_CARD_ENTITIES_NAME = "name"
+CONF_CARD_ENTITIES_ICON_LAMBDA = "icon_lambda"
+CONF_CARD_ENTITIES_COLOR_LAMBDA = "color_lambda"
+CONF_CARD_ENTITIES_NAME_LAMBDA = "name_lambda"
 
 CARD_SCREEN_SAVER=CONF_SCREENSAVER
 CARD_SCREEN_SAVER2="screensaver2"
@@ -347,6 +351,9 @@ SCHEMA_CARD_ENTITY = cv.Schema({
     cv.Required(CONF_ENTITY_ID): valid_entity_id(),
     cv.Optional(CONF_CARD_ENTITIES_NAME): cv.string,
     cv.Optional(CONF_ICON): SCHEMA_ICON,
+    cv.Optional(CONF_CARD_ENTITIES_ICON_LAMBDA): cv.returning_lambda,
+    cv.Optional(CONF_CARD_ENTITIES_COLOR_LAMBDA): cv.returning_lambda,
+    cv.Optional(CONF_CARD_ENTITIES_NAME_LAMBDA): cv.returning_lambda,
 })
 
 SCHEMA_SCREENSAVER = cv.Schema({
@@ -443,31 +450,50 @@ def validate_config(config):
             if CONF_SLEEP_TIMEOUT in card_config and card_config[CONF_SLEEP_TIMEOUT] != 0:
                 raise cv.Invalid(f"The first card sleep_timeout must be 0 if the screensaver is disabled", err_path)
 
-        entities = card_config.get(CONF_CARD_ENTITIES, [])
-        err_path.append(CONF_CARD_ENTITIES)
+        # Handle screensaver2's three separate entity lists
+        if card_config[CONF_CARD_TYPE] == CARD_SCREEN_SAVER2:
+            # Process all three entity lists for screensaver2
+            all_entity_lists = [
+                (CONF_SCREENSAVER2_ENTITIES_COLUMN, card_config.get(CONF_SCREENSAVER2_ENTITIES_COLUMN, [])),
+                (CONF_SCREENSAVER2_ENTITIES_BOTTOM, card_config.get(CONF_SCREENSAVER2_ENTITIES_BOTTOM, [])),
+                (CONF_SCREENSAVER2_ENTITIES_UNDER_CLOCK, card_config.get(CONF_SCREENSAVER2_ENTITIES_UNDER_CLOCK, []))
+            ]
+            for list_name, entity_list in all_entity_lists:
+                for entity_config in entity_list:
+                    entity_id = entity_config.get(CONF_ENTITY_ID)
+                    if entity_id.startswith('navigate'):
+                        entity_arr = entity_id.split('.', 1)
+                        if card_ids.get(entity_arr[1]) is None:
+                            raise cv.Invalid(f'navigation entity_id invalid, no card has the id "{entity_arr[1]}"', [CONF_CARDS, i, list_name])
+                    if not entity_id.startswith('delete'):
+                        add_entity_id(entity_id)
+        else:
+            # Handle regular cards with single entities list
+            entities = card_config.get(CONF_CARD_ENTITIES, [])
+            err_path.append(CONF_CARD_ENTITIES)
 
-        length_limits = get_card_entities_length_limits(card_config[CONF_CARD_TYPE], model)
-        if len(entities) > 0 and length_limits[1] == 0:
-            raise cv.Invalid(f"No entities are allowed for '{card_config[CONF_CARD_TYPE]}' cards", err_path)
-        if length_limits[0] == length_limits[1] and len(entities) != length_limits[0]:
-            raise cv.Invalid(f"There must be exactly {length_limits[0]} entities for '{card_config[CONF_CARD_TYPE]}' cards", err_path)
-        if len(entities) < length_limits[0]:
-            raise cv.Invalid(f"There must be at least {length_limits[0]} entities for '{card_config[CONF_CARD_TYPE]}' cards", err_path)
-        if len(entities) > length_limits[1]:
-            raise cv.Invalid(f"There must be at most {length_limits[1]} entities for '{card_config[CONF_CARD_TYPE]}' cards", err_path)
+            length_limits = get_card_entities_length_limits(card_config[CONF_CARD_TYPE], model)
+            if len(entities) > 0 and length_limits[1] == 0:
+                raise cv.Invalid(f"No entities are allowed for '{card_config[CONF_CARD_TYPE]}' cards", err_path)
+            if length_limits[0] == length_limits[1] and len(entities) != length_limits[0]:
+                raise cv.Invalid(f"There must be exactly {length_limits[0]} entities for '{card_config[CONF_CARD_TYPE]}' cards", err_path)
+            if len(entities) < length_limits[0]:
+                raise cv.Invalid(f"There must be at least {length_limits[0]} entities for '{card_config[CONF_CARD_TYPE]}' cards", err_path)
+            if len(entities) > length_limits[1]:
+                raise cv.Invalid(f"There must be at most {length_limits[1]} entities for '{card_config[CONF_CARD_TYPE]}' cards", err_path)
 
-        for entity_config in entities:
-            entity_id = entity_config.get(CONF_ENTITY_ID)
-            if entity_id.startswith('navigate'):
-                entity_arr = entity_id.split('.', 1)
-                # if len(entity_arr) != 2:
-                #     raise cv.Invalid(f'The entity_id "{entity_id}" format is invalid')
-                if card_ids.get(entity_arr[1]) is None:
-                    raise cv.Invalid(f'navigation entity_id invalid, no card has the id "{entity_arr[1]}"', err_path)
-            # Add all valid HA entities to global entity list for later processing
-            # if not (entity_id.startswith('iText') or entity_id.startswith('delete')):
-            if not entity_id.startswith('delete'):
-                add_entity_id(entity_id)
+            for entity_config in entities:
+                entity_id = entity_config.get(CONF_ENTITY_ID)
+                if entity_id.startswith('navigate'):
+                    entity_arr = entity_id.split('.', 1)
+                    # if len(entity_arr) != 2:
+                    #     raise cv.Invalid(f'The entity_id "{entity_id}" format is invalid')
+                    if card_ids.get(entity_arr[1]) is None:
+                        raise cv.Invalid(f'navigation entity_id invalid, no card has the id "{entity_arr[1]}"', err_path)
+                # Add all valid HA entities to global entity list for later processing
+                # if not (entity_id.startswith('iText') or entity_id.startswith('delete')):
+                if not entity_id.startswith('delete'):
+                    add_entity_id(entity_id)
         if CONF_CARD_ALARM_ENTITY_ID in card_config:
             add_entity_id(card_config.get(CONF_CARD_ALARM_ENTITY_ID))
         if CONF_CARD_THERMO_ENTITY_ID in card_config:
@@ -620,9 +646,82 @@ def generate_icon_config(icon_config, parent_class: cg.MockObj = None) -> Union[
     if parent_class is None:
         return attrs
 
+def generate_entity_lambdas(entity_config, entity_class: cg.MockObjClass, variable_name: str):
+    """Generate lambda callbacks for dynamic icon, color, and name changes based on entity state."""
+
+    # Check if any lambdas are defined
+    has_icon_lambda = CONF_CARD_ENTITIES_ICON_LAMBDA in entity_config
+    has_color_lambda = CONF_CARD_ENTITIES_COLOR_LAMBDA in entity_config
+    has_name_lambda = CONF_CARD_ENTITIES_NAME_LAMBDA in entity_config
+
+    if not (has_icon_lambda or has_color_lambda or has_name_lambda):
+        return
+
+    # Get the entity pointer to access state in the lambda
+    # We need to subscribe to entity state changes and execute lambdas
+
+    # Create a custom state callback that wraps the user's lambdas
+    callback_name = f"{variable_name}_state_callback"
+
+    # Build the lambda function that will be called on state changes
+    lambda_code_parts = []
+    lambda_code_parts.append(f"auto {callback_name} = [](StatefulPageItem *item) {{")
+    lambda_code_parts.append(f"  auto state = item->get_state();")
+    lambda_code_parts.append(f"  auto entity = item->get_entity();")
+
+    # Icon lambda
+    if has_icon_lambda:
+        icon_lambda = entity_config[CONF_CARD_ENTITIES_ICON_LAMBDA]
+        lambda_code_parts.append(f"  // Icon lambda")
+        lambda_code_parts.append(f"  {{")
+        lambda_code_parts.append(f"    auto x = state;")
+        lambda_code_parts.append(f"    auto result = [&]() -> const char* {{ {icon_lambda} }}();")
+        lambda_code_parts.append(f"    if (result != nullptr) {{")
+        lambda_code_parts.append(f"      item->set_icon_value(result);")
+        lambda_code_parts.append(f"    }}")
+        lambda_code_parts.append(f"  }}")
+
+    # Color lambda
+    if has_color_lambda:
+        color_lambda = entity_config[CONF_CARD_ENTITIES_COLOR_LAMBDA]
+        lambda_code_parts.append(f"  // Color lambda")
+        lambda_code_parts.append(f"  {{")
+        lambda_code_parts.append(f"    auto x = state;")
+        lambda_code_parts.append(f"    auto result = [&]() -> uint16_t {{ {color_lambda} }}();")
+        lambda_code_parts.append(f"    item->set_icon_color(result);")
+        lambda_code_parts.append(f"  }}")
+
+    # Name lambda
+    if has_name_lambda:
+        name_lambda = entity_config[CONF_CARD_ENTITIES_NAME_LAMBDA]
+        lambda_code_parts.append(f"  // Name lambda")
+        lambda_code_parts.append(f"  {{")
+        lambda_code_parts.append(f"    auto x = state;")
+        lambda_code_parts.append(f"    auto result = [&]() -> std::string {{ {name_lambda} }}();")
+        lambda_code_parts.append(f"    item->set_display_name(result);")
+        lambda_code_parts.append(f"  }}")
+
+    lambda_code_parts.append(f"}};")
+
+    # Add the lambda definition
+    for line in lambda_code_parts:
+        cg.add(cg.RawStatement(line))
+
+    # Set the custom callback on the entity
+    # We need to wrap the existing callback and add our lambda execution
+    cg.add(cg.RawStatement(f"{variable_name}->on_state_callback_ = {callback_name};"))
+
 def gen_card_entities(entities_config, card_class: cg.MockObjClass, card_variable: cg.MockObjClass, entity_type: cg.MockObjClass):
+    global item_counter
+    card_var_str = card_variable.__str__()
+
+    # Initialize or increment the counter for this card
+    if card_var_str not in item_counter:
+        item_counter[card_var_str] = 0
+
     for i, entity_config in enumerate(entities_config):
-        variable_name = card_variable.__str__() + "_item_" + str(i + 1)
+        item_counter[card_var_str] += 1
+        variable_name = card_var_str + "_item_" + str(item_counter[card_var_str])
         entity_class = cg.global_ns.class_(variable_name)
         entity_class.op = "->"
 
@@ -644,11 +743,16 @@ def gen_card_entities(entities_config, card_class: cg.MockObjClass, card_variabl
         if entity_type == StatusIconItem:
             icon_statement = get_status_icon_statement(entity_config, StatusIconItem)
             cg.add(cg.RawExpression(f"auto {variable_name} = {icon_statement}"))
+            # StatusIconItem doesn't support lambdas (no set_display_name, protected on_state_callback_)
         else:
             cg.add(cg.RawExpression(
                 f"auto {variable_name} = "
                 f"{make_shared.template(entity_type).__call__(get_new_uuid(), entity_id, display_name)}"))
             generate_icon_config(entity_config.get(CONF_ICON, None), entity_class)
+
+            # Generate lambda callbacks for dynamic icon/color/name changes
+            # Only for card entities (CardItem subclasses), not StatusIconItem
+            generate_entity_lambdas(entity_config, entity_class, variable_name)
 
         cg.add(card_variable.add_item(entity_class))
 
@@ -949,11 +1053,37 @@ async def to_code(config):
                 else:
                     raise cv.Invalid(f"wake_target '{wake_target_id}' not found in cards")
 
-        gen_card_entities(
-            card_config.get(CONF_CARD_ENTITIES, []),
-            page_info[2],
-            card_class,
-            page_info[3])
+        # Handle entity processing for all card types
+        if card_config[CONF_CARD_TYPE] == CARD_SCREEN_SAVER2:
+            # Handle screensaver2's separate entity lists
+            # Process entities_column
+            if CONF_SCREENSAVER2_ENTITIES_COLUMN in card_config:
+                gen_card_entities(
+                    card_config[CONF_SCREENSAVER2_ENTITIES_COLUMN],
+                    page_info[2],
+                    card_class,
+                    page_info[3])
+            # Process entities_bottom
+            if CONF_SCREENSAVER2_ENTITIES_BOTTOM in card_config:
+                gen_card_entities(
+                    card_config[CONF_SCREENSAVER2_ENTITIES_BOTTOM],
+                    page_info[2],
+                    card_class,
+                    page_info[3])
+            # Process entities_under_clock
+            if CONF_SCREENSAVER2_ENTITIES_UNDER_CLOCK in card_config:
+                gen_card_entities(
+                    card_config[CONF_SCREENSAVER2_ENTITIES_UNDER_CLOCK],
+                    page_info[2],
+                    card_class,
+                    page_info[3])
+        else:
+            # Handle regular screensaver and all other card types
+            gen_card_entities(
+                card_config.get(CONF_CARD_ENTITIES, []),
+                page_info[2],
+                card_class,
+                page_info[3])
 
         cg.add(cg.RawStatement("}"))
 

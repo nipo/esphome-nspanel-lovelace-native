@@ -288,8 +288,39 @@ inline bool psram_available() {
 }
 
 inline size_t psram_used() {
-  return heap_caps_get_total_size(MALLOC_CAP_SPIRAM) - 
+  return heap_caps_get_total_size(MALLOC_CAP_SPIRAM) -
       heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+}
+
+// Color namespace for lambda color expressions
+namespace color {
+  // RGB888 to RGB565 conversion function
+  inline uint16_t rgb(uint8_t r, uint8_t g, uint8_t b) {
+    return rgb_dec565(r, g, b);
+  }
+
+  // Common color constants (RGB565 format)
+  static constexpr uint16_t black       = 0x0000;  // RGB(0, 0, 0)
+  static constexpr uint16_t white       = 0xFFFF;  // RGB(255, 255, 255)
+  static constexpr uint16_t gray        = 0x7BEF;  // RGB(128, 128, 128)
+  static constexpr uint16_t light_gray  = 0xBDF7;  // RGB(192, 192, 192)
+  static constexpr uint16_t dark_gray   = 0x39E7;  // RGB(64, 64, 64)
+
+  static constexpr uint16_t red         = 0xF800;  // RGB(255, 0, 0)
+  static constexpr uint16_t green       = 0x07E0;  // RGB(0, 255, 0)
+  static constexpr uint16_t blue        = 0x001F;  // RGB(0, 0, 255)
+
+  static constexpr uint16_t yellow      = 0xFFE0;  // RGB(255, 255, 0)
+  static constexpr uint16_t cyan        = 0x07FF;  // RGB(0, 255, 255)
+  static constexpr uint16_t magenta     = 0xF81F;  // RGB(255, 0, 255)
+
+  static constexpr uint16_t orange      = 0xFD20;  // RGB(255, 165, 0)
+  static constexpr uint16_t purple      = 0x780F;  // RGB(128, 0, 128)
+  static constexpr uint16_t pink        = 0xFE19;  // RGB(255, 192, 203)
+
+  static constexpr uint16_t brown       = 0xA145;  // RGB(165, 42, 42)
+  static constexpr uint16_t lime        = 0x87E0;  // RGB(128, 255, 0)
+  static constexpr uint16_t navy        = 0x0010;  // RGB(0, 0, 128)
 }
 
 } // namespace nspanel_lovelace
