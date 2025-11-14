@@ -24,6 +24,8 @@ public:
 
   void set_icon_left(std::shared_ptr<StatusIconItem> left_icon);
   void set_icon_right(std::shared_ptr<StatusIconItem> right_icon);
+  void set_wake_target(const std::string &target_uuid) { this->wake_target_uuid_ = target_uuid; }
+  const std::string &get_wake_target() const { return this->wake_target_uuid_; }
   bool should_render_status_update(const std::string &entity_id = "") {
     if (this->left_icon && (entity_id.empty() ||
         this->left_icon->get_entity_id() == entity_id)) {
@@ -35,7 +37,7 @@ public:
     }
     return false;
   }
-  
+
   const char *get_render_instruction() const override { return "weatherUpdate"; };
   std::string &render(std::string &buffer) override;
 
@@ -44,6 +46,23 @@ public:
 protected:
   std::shared_ptr<StatusIconItem> left_icon;
   std::shared_ptr<StatusIconItem> right_icon;
+  std::string wake_target_uuid_;
+};
+
+/*
+ * =============== Screensaver2 ===============
+ */
+
+class Screensaver2 : public Screensaver {
+public:
+  Screensaver2(const std::string &uuid) : Screensaver(uuid) {
+    // Override page type and render type to screensaver2
+    this->type_ = page_type::screensaver2;
+    this->render_type_ = page_type::screensaver2;
+  }
+  virtual ~Screensaver2() {}
+
+  void accept(PageVisitor& visitor) override;
 };
 
 } // namespace nspanel_lovelace

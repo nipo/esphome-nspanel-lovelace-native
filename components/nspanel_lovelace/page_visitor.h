@@ -11,6 +11,7 @@ namespace nspanel_lovelace {
 
 class Page;
 class Screensaver;
+class Screensaver2;
 class Card;
 class GridCard;
 class EntitiesCard;
@@ -23,6 +24,7 @@ class PageVisitor {
 public:
   virtual bool visit(Page &) = 0;
   virtual bool visit(Screensaver &) = 0;
+  virtual bool visit(Screensaver2 &) = 0;
   virtual bool visit(Card &) = 0;
   virtual bool visit(GridCard &) = 0;
   virtual bool visit(EntitiesCard &) = 0;
@@ -36,6 +38,7 @@ class InheritancePageVisitor : public PageVisitor {
 public:
   virtual bool visit(Page &);
   virtual bool visit(Screensaver &);
+  virtual bool visit(Screensaver2 &);
   virtual bool visit(Card &);
   virtual bool visit(GridCard &);
   virtual bool visit(EntitiesCard &);

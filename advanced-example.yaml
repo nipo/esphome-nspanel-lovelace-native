@@ -30,6 +30,18 @@ external_components:
 nspanel_lovelace:
   id: nspanel
   sleep_timeout: 10
+
+  # Global button status icons (shown on ALL pages, match physical buttons)
+  # These icons appear at the bottom of the screen and show the state of
+  # entities bound to the two physical buttons on the bottom of the NSPanel.
+  # button_left:
+  #   entity_id: light.living_room
+  #   icon: lightbulb
+  #   alt_font: false
+  # button_right:
+  #   entity_id: cover.shutter_window
+  #   icon: window-shutter
+
   # locale:
     ## This can be the ISO 639‑1 language code or a custom json file (i.e. custom.json).
     ## Currently supported languages:
@@ -47,6 +59,8 @@ nspanel_lovelace:
   screensaver:
     # Use this to enable double tapping to exit the screensaver
     # double_tap_to_unlock: false
+    # Use this to enable screensaver2 layout (icon grid layout)
+    # alternative_layout: true
     time_id: homeassistant_time
     ## For formatting options see: https://cplusplus.com/reference/ctime/strftime/
     # time_format: '%H:%M'

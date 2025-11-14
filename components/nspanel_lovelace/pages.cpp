@@ -39,7 +39,7 @@ std::string &Screensaver::render_status_update(std::string &buffer) {
 
   std::string alt_font;
   buffer.assign("statusUpdate").append(1, SEPARATOR);
-  
+
   if (this->left_icon) {
     buffer.append(this->left_icon->render()).append(1, SEPARATOR);
     if (this->left_icon->get_alt_font()) {
@@ -58,9 +58,15 @@ std::string &Screensaver::render_status_update(std::string &buffer) {
   } else {
     buffer.append(2, SEPARATOR);
   }
-  
+
   return buffer.append(alt_font);
 }
+
+/*
+ * =============== Screensaver2 ===============
+ */
+
+void Screensaver2::accept(PageVisitor& visitor) { visitor.visit(*this); }
 
 } // namespace nspanel_lovelace
 } // namespace esphome

@@ -134,6 +134,18 @@ CONF_SCREENSAVER_STATUS_ICON_LEFT = "status_icon_left"
 CONF_SCREENSAVER_STATUS_ICON_RIGHT = "status_icon_right"
 CONF_SCREENSAVER_STATUS_ICON_ALT_FONT = "alt_font" # todo: to_code
 CONF_SCREENSAVER_DOUBLE_TAP_TO_UNLOCK = "double_tap_to_unlock"
+CONF_SCREENSAVER_ALTERNATIVE_LAYOUT = "alternative_layout"
+CONF_SCREENSAVER_WAKE_TARGET = "wake_target"
+CONF_SCREENSAVER2_ENTITIES_COLUMN = "entities_column"
+CONF_SCREENSAVER2_ENTITIES_BOTTOM = "entities_bottom"
+CONF_SCREENSAVER2_ENTITIES_UNDER_CLOCK = "entities_under_clock"
+
+CONF_PAGES = "pages"
+CONF_SCREENSAVER_PAGE_ID = "screensaver_page"
+CONF_DEFAULT_PAGE_ID = "default_page"
+
+CONF_BUTTON_LEFT = "button_left"
+CONF_BUTTON_RIGHT = "button_right"
 
 CONF_CARDS = "cards"
 CONF_CARD_TYPE = "type"
@@ -142,6 +154,8 @@ CONF_CARD_TITLE = "title"
 CONF_CARD_ENTITIES = "entities"
 CONF_CARD_ENTITIES_NAME = "name"
 
+CARD_SCREEN_SAVER=CONF_SCREENSAVER
+CARD_SCREEN_SAVER2="screensaver2"
 CARD_ENTITIES="cardEntities"
 CARD_GRID="cardGrid"
 CARD_GRID2="cardGrid2"
@@ -149,7 +163,7 @@ CARD_QR="cardQR"
 CARD_ALARM="cardAlarm"
 CARD_THERMO="cardThermo"
 CARD_MEDIA="cardMedia"
-CARD_TYPE_OPTIONS = [CARD_ENTITIES, CARD_GRID, CARD_GRID2, CARD_QR, CARD_ALARM, CARD_THERMO, CARD_MEDIA]
+CARD_TYPE_OPTIONS = [CARD_ENTITIES, CARD_GRID, CARD_GRID2, CARD_QR, CARD_ALARM, CARD_THERMO, CARD_MEDIA, CARD_SCREEN_SAVER, CARD_SCREEN_SAVER2]
 
 CONF_CARD_QR_TEXT = "qr_text"
 CONF_CARD_ALARM_ENTITY_ID = "alarm_entity_id"
@@ -324,22 +338,9 @@ SCHEMA_ICON = cv.Any(
 )
 
 SCHEMA_STATUS_ICON = cv.Schema({
-    cv.Optional(CONF_ENTITY_ID): valid_entity_id(['sensor','binary_sensor','light']),
+    cv.Optional(CONF_ENTITY_ID): valid_entity_id(['sensor','binary_sensor','light','cover']),
     cv.Optional(CONF_ICON): SCHEMA_ICON,
     cv.Optional(CONF_SCREENSAVER_STATUS_ICON_ALT_FONT): cv.boolean,
-})
-
-SCHEMA_SCREENSAVER = cv.Schema({
-    cv.Optional(CONF_ID): valid_uuid,
-    cv.Optional(CONF_TIME_ID): cv.use_id(time.RealTimeClock),
-    cv.Optional(CONF_SCREENSAVER_DATE_FORMAT, default="%A, %d. %B %Y"): valid_clock_format('Date format'),
-    cv.Optional(CONF_SCREENSAVER_TIME_FORMAT, default="%H:%M"): valid_clock_format('Time format'),
-    cv.Optional(CONF_SCREENSAVER_DOUBLE_TAP_TO_UNLOCK, default=False): cv.boolean,
-    cv.Optional(CONF_SCREENSAVER_WEATHER): cv.Schema({
-        cv.Required(CONF_ENTITY_ID): valid_entity_id()
-    }),
-    cv.Optional(CONF_SCREENSAVER_STATUS_ICON_LEFT): SCHEMA_STATUS_ICON,
-    cv.Optional(CONF_SCREENSAVER_STATUS_ICON_RIGHT): SCHEMA_STATUS_ICON,
 })
 
 SCHEMA_CARD_ENTITY = cv.Schema({
@@ -348,8 +349,48 @@ SCHEMA_CARD_ENTITY = cv.Schema({
     cv.Optional(CONF_ICON): SCHEMA_ICON,
 })
 
-SCHEMA_CARD_BASE = cv.Schema({
+SCHEMA_SCREENSAVER = cv.Schema({
     cv.Optional(CONF_ID): valid_uuid,
+    cv.Optional(CONF_TIME_ID): cv.use_id(time.RealTimeClock),
+    cv.Optional(CONF_SCREENSAVER_DATE_FORMAT, default="%A, %d. %B %Y"): valid_clock_format('Date format'),
+    cv.Optional(CONF_SCREENSAVER_TIME_FORMAT, default="%H:%M"): valid_clock_format('Time format'),
+    cv.Optional(CONF_SCREENSAVER_DOUBLE_TAP_TO_UNLOCK, default=False): cv.boolean,
+    cv.Optional(CONF_SCREENSAVER_WAKE_TARGET): cv.string_strict,
+    cv.Optional(CONF_SCREENSAVER_STATUS_ICON_LEFT): SCHEMA_STATUS_ICON,
+    cv.Optional(CONF_SCREENSAVER_STATUS_ICON_RIGHT): SCHEMA_STATUS_ICON,
+    cv.Optional(CONF_CARD_ENTITIES): cv.All(
+        cv.ensure_list(SCHEMA_CARD_ENTITY),
+        cv.Length(0, 5)
+    )
+})
+
+SCHEMA_SCREENSAVER2 = cv.Schema({
+    cv.Optional(CONF_ID): valid_uuid,
+    cv.Optional(CONF_TIME_ID): cv.use_id(time.RealTimeClock),
+    cv.Optional(CONF_SCREENSAVER_DATE_FORMAT, default="%A, %d. %B %Y"): valid_clock_format('Date format'),
+    cv.Optional(CONF_SCREENSAVER_TIME_FORMAT, default="%H:%M"): valid_clock_format('Time format'),
+    cv.Optional(CONF_SCREENSAVER_DOUBLE_TAP_TO_UNLOCK, default=False): cv.boolean,
+    cv.Optional(CONF_SCREENSAVER_WAKE_TARGET): cv.string_strict,
+    cv.Optional(CONF_SCREENSAVER_STATUS_ICON_LEFT): SCHEMA_STATUS_ICON,
+    cv.Optional(CONF_SCREENSAVER_STATUS_ICON_RIGHT): SCHEMA_STATUS_ICON,
+    # Four icons in column (icons + labels)
+    cv.Optional(CONF_SCREENSAVER2_ENTITIES_COLUMN): cv.All(
+        cv.ensure_list(SCHEMA_CARD_ENTITY),
+        cv.Length(0, 4)
+    ),
+    # Six entities on bottom line (icons + labels)
+    cv.Optional(CONF_SCREENSAVER2_ENTITIES_BOTTOM): cv.All(
+        cv.ensure_list(SCHEMA_CARD_ENTITY),
+        cv.Length(0, 6)
+    ),
+    # Five entities under the clock (icons only)
+    cv.Optional(CONF_SCREENSAVER2_ENTITIES_UNDER_CLOCK): cv.All(
+        cv.ensure_list(SCHEMA_CARD_ENTITY),
+        cv.Length(0, 5)
+    )
+})
+
+SCHEMA_CARD_BASE = cv.Schema({
     cv.Optional(CONF_CARD_TITLE): cv.string,
     cv.Optional(CONF_CARD_HIDDEN, default=False): cv.boolean,
     # Timeout range from 0s to 65s. 0s means disable screensaver.
@@ -374,6 +415,11 @@ def get_card_entities_length_limits(card_type: str, model: str = 'eu') -> list[i
         return [1,2]
     if (card_type == CARD_MEDIA):
         return [0,8]
+    if (card_type == CARD_SCREEN_SAVER):
+        return [0,5]
+    if (card_type == CARD_SCREEN_SAVER2):
+        # screensaver2 has three separate entity lists, not a single entities list
+        return [0,0]
     return [0,0]
 
 def validate_config(config):
@@ -381,21 +427,20 @@ def validate_config(config):
     model = config[CONF_MODEL]
     if CONF_LANGUAGE not in config[CONF_LOCALE]:
         raise cv.Invalid("A language must be specified in locale")
-    # Build a list of custom card ids
-    for i, card_config in enumerate(config.get(CONF_CARDS, [])):
-        if CONF_ID in card_config:
-            card_ids[card_config[CONF_ID]] = i
+    # Build a mapping of card ids to their index
+    for i, (card_id, card_config) in enumerate(config.get(CONF_CARDS, {}).items()):
+        card_ids[card_id] = i
 
     if CONF_DEFAULT_CARD in config and card_ids.get(config[CONF_DEFAULT_CARD]) is None:
         raise cv.Invalid(f"Cannot find a card with the id '{config[CONF_DEFAULT_CARD]}'", [CONF_DEFAULT_CARD])
 
-    for i, card_config in enumerate(config.get(CONF_CARDS, [])):
+    for i, (card_id, card_config) in enumerate(config.get(CONF_CARDS, {}).items()):
         err_path = [CONF_CARDS, i]
 
         if i == 0 and CONF_SCREENSAVER not in config:
-            if card_config[CONF_CARD_HIDDEN] == True:
+            if card_config.get(CONF_CARD_HIDDEN, False) == True:
                 raise cv.Invalid(f"The first card cannot be hidden if the screensaver is disabled", err_path)
-            if card_config[CONF_SLEEP_TIMEOUT] != 0:
+            if CONF_SLEEP_TIMEOUT in card_config and card_config[CONF_SLEEP_TIMEOUT] != 0:
                 raise cv.Invalid(f"The first card sleep_timeout must be 0 if the screensaver is disabled", err_path)
 
         entities = card_config.get(CONF_CARD_ENTITIES, [])
@@ -430,14 +475,15 @@ def validate_config(config):
         if CONF_CARD_MEDIA_ENTITY_ID in card_config:
             add_entity_id(card_config.get(CONF_CARD_MEDIA_ENTITY_ID))
 
-    if CONF_SCREENSAVER in config:
-        screensaver_config = config.get(CONF_SCREENSAVER)
-        left = screensaver_config.get(CONF_SCREENSAVER_STATUS_ICON_LEFT, None)
-        right = screensaver_config.get(CONF_SCREENSAVER_STATUS_ICON_RIGHT, None)
-        if left and CONF_ENTITY_ID in left:
-            add_entity_id(left.get(CONF_ENTITY_ID))
-        if right and CONF_ENTITY_ID in right:
-            add_entity_id(right.get(CONF_ENTITY_ID))
+    # Register button entities
+    if CONF_BUTTON_LEFT in config:
+        button_left = config.get(CONF_BUTTON_LEFT)
+        if CONF_ENTITY_ID in button_left:
+            add_entity_id(button_left.get(CONF_ENTITY_ID))
+    if CONF_BUTTON_RIGHT in config:
+        button_right = config.get(CONF_BUTTON_RIGHT)
+        if CONF_ENTITY_ID in button_right:
+            add_entity_id(button_right.get(CONF_ENTITY_ID))
 
     return config
 
@@ -448,16 +494,20 @@ CONFIG_SCHEMA = cv.All(
         cv.Optional(CONF_SLEEP_TIMEOUT, default=10): cv.int_range(0, 65),
         cv.Optional(CONF_MODEL, default='eu'): cv.one_of('eu', 'us-l', 'us-p'),
         cv.Optional(CONF_DEFAULT_CARD): cv.string_strict,
+        cv.Optional(CONF_SCREENSAVER_PAGE_ID): cv.string_strict,
+        cv.Optional(CONF_DEFAULT_PAGE_ID): cv.string_strict,
+        cv.Optional(CONF_BUTTON_LEFT): SCHEMA_STATUS_ICON,
+        cv.Optional(CONF_BUTTON_RIGHT): SCHEMA_STATUS_ICON,
         cv.Optional(CONF_LOCALE, default={}): SCHEMA_LOCALE,
-        cv.Optional(CONF_SCREENSAVER): SCHEMA_SCREENSAVER,
         cv.Optional(CONF_INCOMING_MSG): automation.validate_automation(
             cv.Schema({
                 cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(NSPanelLovelaceMsgIncomingTrigger),
             })
         ),
-        cv.Optional(CONF_CARDS): cv.ensure_list(cv.All(
-            has_card_type,
-            cv.typed_schema({
+        cv.Optional(CONF_CARDS): cv.Schema({
+            cv.Required(valid_uuid): cv.All(
+                has_card_type,
+                cv.typed_schema({
                 CARD_ENTITIES: SCHEMA_CARD_BASE.extend({
                     cv.Required(CONF_CARD_ENTITIES): cv.ensure_list(SCHEMA_CARD_ENTITY)
                 }),
@@ -487,9 +537,11 @@ CONFIG_SCHEMA = cv.All(
                     cv.Optional(CONF_CARD_ENTITIES): cv.ensure_list(SCHEMA_CARD_ENTITY),
                     cv.Required(CONF_CARD_MEDIA_ENTITY_ID): valid_entity_id(['media_player'])
                 }),
-            },
-            default_type=CARD_GRID))
-        ),
+                CARD_SCREEN_SAVER: SCHEMA_SCREENSAVER,
+                CARD_SCREEN_SAVER2: SCHEMA_SCREENSAVER2,
+                },
+                default_type=CARD_GRID))
+        }),
     })
     .extend(uart.UART_DEVICE_SCHEMA)
     .extend(cv.COMPONENT_SCHEMA),
@@ -503,6 +555,7 @@ GlobalConfig = nspanel_lovelace_ns.class_("Configuration")
 GlobalConfig.op = "::"
 
 Screensaver = nspanel_lovelace_ns.class_("Screensaver")
+Screensaver2 = nspanel_lovelace_ns.class_("Screensaver2")
 EntitiesCard = nspanel_lovelace_ns.class_("EntitiesCard")
 GridCard = nspanel_lovelace_ns.class_("GridCard")
 # GridCard2 = nspanel_lovelace_ns.class_("GridCard2")
@@ -523,7 +576,8 @@ PageType = nspanel_lovelace_ns.enum("page_type", True)
 
 PAGE_MAP = {
     # [config type] : [c++ variable name prefix], [card class], [card type], [entity class]
-    CONF_SCREENSAVER: ["nspanel_screensaver", Screensaver, PageType.screensaver, WeatherItem],
+    CONF_SCREENSAVER: ["nspanel_screensaver", Screensaver, PageType.screensaver, StatusIconItem],
+    CARD_SCREEN_SAVER2: ["nspanel_screensaver2_", Screensaver2, PageType.screensaver2, StatusIconItem],
     CARD_ENTITIES: ["nspanel_card_", EntitiesCard, PageType.cardEntities, EntitiesCardEntityItem],
     CARD_GRID: ["nspanel_card_", GridCard, PageType.cardGrid, GridCardEntityItem],
     CARD_GRID2: ["nspanel_card_", GridCard, PageType.cardGrid2, GridCardEntityItem],
@@ -585,11 +639,16 @@ def gen_card_entities(entities_config, card_class: cg.MockObjClass, card_variabl
         #     entity_class = cg.new_Pvariable(variable_name, entity_config[CONF_CARD_ENTITIES_ID], entity_config[CONF_CARD_ENTITIES_NAME])
         # else:
         #     entity_class = cg.new_Pvariable(variable_name, entity_config[CONF_CARD_ENTITIES_ID])
-        cg.add(cg.RawExpression(
-            f"auto {variable_name} = "
-            f"{make_shared.template(entity_type).__call__(get_new_uuid(), entity_id, display_name)}"))
 
-        generate_icon_config(entity_config.get(CONF_ICON, None), entity_class)
+        # StatusIconItem doesn't take display_name parameter
+        if entity_type == StatusIconItem:
+            icon_statement = get_status_icon_statement(entity_config, StatusIconItem)
+            cg.add(cg.RawExpression(f"auto {variable_name} = {icon_statement}"))
+        else:
+            cg.add(cg.RawExpression(
+                f"auto {variable_name} = "
+                f"{make_shared.template(entity_type).__call__(get_new_uuid(), entity_id, display_name)}"))
+            generate_icon_config(entity_config.get(CONF_ICON, None), entity_class)
 
         cg.add(card_variable.add_item(entity_class))
 
@@ -711,81 +770,18 @@ async def to_code(config):
     for key, value in entity_ids.items():
         cg.add(cg.RawExpression(f"auto {value} = {nspanel.create_entity(key)}"))
 
-    screensaver_config = config.get(CONF_SCREENSAVER, None)
+    # Note: button_left and button_right are now handled directly in screensaver card configuration
+    # They are used as default values for status_icon_left/right if not specified on the screensaver card
+
+    # Old global screensaver: section has been removed. Use screensaver as a card type in cards: list instead.
     screensaver_uuid = None
-    if screensaver_config is None:
-        cg.add(nspanel.set_display_timeout(0))
-    else:
-        cg.add(cg.RawStatement("{"))
-
-        screensaver_uuid = screensaver_config[CONF_ID] if CONF_ID in screensaver_config else get_new_uuid()
-
-        if CONF_TIME_ID in screensaver_config:
-            time_ = await cg.get_variable(screensaver_config[CONF_TIME_ID])
-            cg.add(nspanel.set_time_id(time_))
-
-        if CONF_SCREENSAVER_DATE_FORMAT in screensaver_config:
-            cg.add(nspanel.set_date_format(screensaver_config[CONF_SCREENSAVER_DATE_FORMAT]))
-        if CONF_SCREENSAVER_TIME_FORMAT in screensaver_config:
-            cg.add(nspanel.set_time_format(screensaver_config[CONF_SCREENSAVER_TIME_FORMAT]))
-
-        if screensaver_config.get(CONF_SCREENSAVER_DOUBLE_TAP_TO_UNLOCK, False):
-            cg.add(nspanel.set_double_tap_to_unlock(True))
-
-        screensaver_info = PAGE_MAP[CONF_SCREENSAVER]
-        screensaver_class = cg.global_ns.class_(screensaver_info[0])
-        screensaver_class.op = "->"
-
-        cg.add(cg.RawExpression(
-            f"auto {screensaver_info[0]} = "
-            f"{nspanel.create_screensaver.__call__(screensaver_uuid)}"))
-
-        if CONF_SCREENSAVER_STATUS_ICON_LEFT in screensaver_config:
-            left_icon_config = screensaver_config[CONF_SCREENSAVER_STATUS_ICON_LEFT]
-            screensaver_left_icon = get_status_icon_statement(
-                left_icon_config, 
-                StatusIconItem)
-            iconleft_variable = screensaver_info[0] + "_iconleft"
-            cg.add(cg.RawExpression(f"auto {iconleft_variable} = {screensaver_left_icon}"))
-            iconleft_variable_class = cg.global_ns.class_(iconleft_variable)
-            iconleft_variable_class.op = '->'
-            if left_icon_config.get(CONF_SCREENSAVER_STATUS_ICON_ALT_FONT, False):
-                cg.add(iconleft_variable_class.set_alt_font(True))
-            cg.add(screensaver_class.set_icon_left(iconleft_variable_class))
-
-        if CONF_SCREENSAVER_STATUS_ICON_RIGHT in screensaver_config:
-            right_icon_config = screensaver_config[CONF_SCREENSAVER_STATUS_ICON_RIGHT]
-            screensaver_right_icon = get_status_icon_statement(
-                right_icon_config, 
-                StatusIconItem)
-            iconright_variable = screensaver_info[0] + "_iconright"
-            cg.add(cg.RawExpression(f"auto {iconright_variable} = {screensaver_right_icon}"))
-            iconright_variable_class = cg.global_ns.class_(iconright_variable)
-            iconright_variable_class.op = '->'
-            if right_icon_config.get(CONF_SCREENSAVER_STATUS_ICON_ALT_FONT, False):
-                cg.add(iconright_variable_class.set_alt_font(True))
-            cg.add(screensaver_class.set_icon_right(iconright_variable_class))
-
-        if CONF_SCREENSAVER_WEATHER in screensaver_config:
-            entity_id = screensaver_config[CONF_SCREENSAVER_WEATHER][CONF_ENTITY_ID]
-            cg.add(nspanel.set_weather_entity_id(entity_id))
-            screensaver_items = []
-            # 1 main weather item + 4 forecast items
-            for i in range(0,5):
-                screensaver_items.append(make_shared.template(screensaver_info[3]).__call__(get_new_uuid()))
-            cg.add(screensaver_class.add_item_range(screensaver_items))
-
-        cg.add(cg.RawStatement("}"))
 
     card_uuids = []
     visible_card_uuids = []
-    for card_config in config.get(CONF_CARDS, []):
-        if CONF_ID in card_config:
-            card_uuids.append(card_config[CONF_ID])
-        else:
-            card_uuids.append(get_new_uuid())
-        if card_config[CONF_CARD_HIDDEN] == False:
-            visible_card_uuids.append(card_uuids[-1])
+    for card_id, card_config in config.get(CONF_CARDS, {}).items():
+        card_uuids.append(card_id)
+        if card_config.get(CONF_CARD_HIDDEN, False) == False:
+            visible_card_uuids.append(card_id)
     visible_card_count = len(visible_card_uuids)
     visible_index = 0
 
@@ -793,7 +789,7 @@ async def to_code(config):
     navleft_icon_value = get_icon(get_icon_hex("arrow-left-bold"))
     navhome_icon_value = get_icon(get_icon_hex("home"))
     navright_icon_value = get_icon(get_icon_hex("arrow-right-bold"))
-    for i, card_config in enumerate(config.get(CONF_CARDS, [])):
+    for i, (card_id, card_config) in enumerate(config.get(CONF_CARDS, {}).items()):
         cg.add(cg.RawStatement("{"))
         prev_card_uuid = visible_card_uuids[visible_index - 1]
         if visible_index == (visible_card_count - 1):
@@ -818,8 +814,8 @@ async def to_code(config):
         # else:
         #     card_class = cg.new_Pvariable(card_variable)
 
-        if i == 0 and CONF_SCREENSAVER not in config:
-            # Note: If the default (first) card has a timeout, then it will keep rendering 
+        if i == 0:
+            # Note: If the default (first) card has a timeout, then it will keep rendering
             #       every time the 'sleepReached' event is sent from the display, so we set it to 0 here instead.
             sleep_timeout = 0
         else:
@@ -828,7 +824,16 @@ async def to_code(config):
         #     cg.add(card_class.set_sleep_timeout(sleep_timeout))
         #     cg.add(cg.RawExpression(f"{card_variable}->set_sleep_timeout({sleep_timeout})"))
 
-        if card_config[CONF_CARD_TYPE] in [CARD_ALARM, CARD_THERMO, CARD_MEDIA]:
+        # Handle screensaver types differently
+        if card_config[CONF_CARD_TYPE] == CARD_SCREEN_SAVER:
+            cg.add(cg.RawExpression(
+                f"auto {card_variable} = "
+                f"{nspanel.create_screensaver.__call__(card_uuids[i])}"))
+        elif card_config[CONF_CARD_TYPE] == CARD_SCREEN_SAVER2:
+            cg.add(cg.RawExpression(
+                f"auto {card_variable} = "
+                f"{nspanel.create_screensaver2.__call__(card_uuids[i])}"))
+        elif card_config[CONF_CARD_TYPE] in [CARD_ALARM, CARD_THERMO, CARD_MEDIA]:
             if (card_config[CONF_CARD_TYPE] == CARD_ALARM):
                 entity_id_key = CONF_CARD_ALARM_ENTITY_ID
             elif (card_config[CONF_CARD_TYPE] == CARD_THERMO):
@@ -848,34 +853,36 @@ async def to_code(config):
         if card_config[CONF_CARD_TYPE] == CARD_GRID2:
             cg.add(card_class.set_render_type(page_info[2]))
 
-        if card_config[CONF_CARD_HIDDEN] == True:
-            cg.add(card_class.set_hidden(True))
-            home_uuid = screensaver_uuid
-            if screensaver_uuid is None:
-                home_uuid = visible_card_uuids[0] if visible_card_count > 0 else None
-            if home_uuid != None:
-                navleft_variable = card_variable + "_navhome"
-                navleft_statement = cg.RawStatement(f'new {NavigationItem}(\"{get_new_uuid()}\", \"{home_uuid}\", {navhome_icon_value})')
+        # Navigation icons - skip for screensaver types
+        if card_config[CONF_CARD_TYPE] not in [CARD_SCREEN_SAVER, CARD_SCREEN_SAVER2]:
+            if card_config.get(CONF_CARD_HIDDEN, False) == True:
+                cg.add(card_class.set_hidden(True))
+                home_uuid = screensaver_uuid
+                if screensaver_uuid is None:
+                    home_uuid = visible_card_uuids[0] if visible_card_count > 0 else None
+                if home_uuid != None:
+                    navleft_variable = card_variable + "_navhome"
+                    navleft_statement = cg.RawStatement(f'new {NavigationItem}(\"{get_new_uuid()}\", \"{home_uuid}\", {navhome_icon_value})')
+                    cg.add(cg.RawExpression(
+                        f"auto {navleft_variable} = "
+                        f"{unique_ptr.template(NavigationItem)}({navleft_statement})"))
+                    cg.add(card_class.set_nav_left(cg.global_ns.class_(navleft_variable)))
+            else:
+                visible_index += 1
+                navleft_variable = card_variable + "_navleft"
+                navleft_statement = cg.RawStatement(f'new {NavigationItem}(\"{get_new_uuid()}\", \"{prev_card_uuid}\", {navleft_icon_value})')
                 cg.add(cg.RawExpression(
                     f"auto {navleft_variable} = "
+                    # todo: esphome is escaping the icon value (e.g. u8"\uE598") due to cpp_string_escape, so having to build a raw statement instead.
+                    # f"{unique_ptr.template(NavigationItem).__call__(NavigationItem.new(get_new_uuid(), prev_card_uuid, navleft_icon_value))}"))
                     f"{unique_ptr.template(NavigationItem)}({navleft_statement})"))
                 cg.add(card_class.set_nav_left(cg.global_ns.class_(navleft_variable)))
-        else:
-            visible_index += 1
-            navleft_variable = card_variable + "_navleft"
-            navleft_statement = cg.RawStatement(f'new {NavigationItem}(\"{get_new_uuid()}\", \"{prev_card_uuid}\", {navleft_icon_value})')
-            cg.add(cg.RawExpression(
-                f"auto {navleft_variable} = "
-                # todo: esphome is escaping the icon value (e.g. u8"\uE598") due to cpp_string_escape, so having to build a raw statement instead.
-                # f"{unique_ptr.template(NavigationItem).__call__(NavigationItem.new(get_new_uuid(), prev_card_uuid, navleft_icon_value))}"))
-                f"{unique_ptr.template(NavigationItem)}({navleft_statement})"))
-            cg.add(card_class.set_nav_left(cg.global_ns.class_(navleft_variable)))
-            navright_variable = card_variable + "_navright"
-            navright_statement = cg.RawStatement(f'new {NavigationItem}(\"{get_new_uuid()}\", \"{next_card_uuid}\", {navright_icon_value})')
-            cg.add(cg.RawExpression(
-                f"auto {navright_variable} = "
-                f"{unique_ptr.template(NavigationItem)}({navright_statement})"))
-            cg.add(card_class.set_nav_right(cg.global_ns.class_(navright_variable)))
+                navright_variable = card_variable + "_navright"
+                navright_statement = cg.RawStatement(f'new {NavigationItem}(\"{get_new_uuid()}\", \"{next_card_uuid}\", {navright_icon_value})')
+                cg.add(cg.RawExpression(
+                    f"auto {navright_variable} = "
+                    f"{unique_ptr.template(NavigationItem)}({navright_statement})"))
+                cg.add(card_class.set_nav_right(cg.global_ns.class_(navright_variable)))
 
         # todo: create qr page specific function
         if card_config[CONF_CARD_TYPE] == CARD_QR:
@@ -884,11 +891,68 @@ async def to_code(config):
         elif card_config[CONF_CARD_TYPE] == CARD_ALARM:
             for mode in card_config[CONF_CARD_ALARM_SUPPORTED_MODES]:
                 cg.add(card_class.add_arm_button(ALARM_ARM_ACTION.class_(mode)))
+        elif card_config[CONF_CARD_TYPE] in [CARD_SCREEN_SAVER, CARD_SCREEN_SAVER2]:
+            # Configure screensaver-specific settings
+
+            # Set date/time formats (these are global settings)
+            if CONF_SCREENSAVER_DATE_FORMAT in card_config:
+                cg.add(nspanel.set_date_format(card_config[CONF_SCREENSAVER_DATE_FORMAT]))
+            if CONF_SCREENSAVER_TIME_FORMAT in card_config:
+                cg.add(nspanel.set_time_format(card_config[CONF_SCREENSAVER_TIME_FORMAT]))
+
+            # Time ID configuration
+            if CONF_TIME_ID in card_config:
+                time_ = await cg.get_variable(card_config[CONF_TIME_ID])
+                cg.add(nspanel.set_time_id(time_))
+
+            # Use card-specific status icons if configured, otherwise fall back to global button settings
+            left_icon_config = None
+            if CONF_SCREENSAVER_STATUS_ICON_LEFT in card_config:
+                left_icon_config = card_config[CONF_SCREENSAVER_STATUS_ICON_LEFT]
+            elif CONF_BUTTON_LEFT in config:
+                # Use global button_left as default
+                left_icon_config = config[CONF_BUTTON_LEFT]
+
+            if left_icon_config:
+                screensaver_left_icon = get_status_icon_statement(left_icon_config, StatusIconItem)
+                iconleft_variable = card_variable + "_iconleft"
+                cg.add(cg.RawExpression(f"auto {iconleft_variable} = {screensaver_left_icon}"))
+                iconleft_variable_class = cg.global_ns.class_(iconleft_variable)
+                iconleft_variable_class.op = '->'
+                if left_icon_config.get(CONF_SCREENSAVER_STATUS_ICON_ALT_FONT, False):
+                    cg.add(iconleft_variable_class.set_alt_font(True))
+                cg.add(card_class.set_icon_left(iconleft_variable_class))
+
+            right_icon_config = None
+            if CONF_SCREENSAVER_STATUS_ICON_RIGHT in card_config:
+                right_icon_config = card_config[CONF_SCREENSAVER_STATUS_ICON_RIGHT]
+            elif CONF_BUTTON_RIGHT in config:
+                # Use global button_right as default
+                right_icon_config = config[CONF_BUTTON_RIGHT]
+
+            if right_icon_config:
+                screensaver_right_icon = get_status_icon_statement(right_icon_config, StatusIconItem)
+                iconright_variable = card_variable + "_iconright"
+                cg.add(cg.RawExpression(f"auto {iconright_variable} = {screensaver_right_icon}"))
+                iconright_variable_class = cg.global_ns.class_(iconright_variable)
+                iconright_variable_class.op = '->'
+                if right_icon_config.get(CONF_SCREENSAVER_STATUS_ICON_ALT_FONT, False):
+                    cg.add(iconright_variable_class.set_alt_font(True))
+                cg.add(card_class.set_icon_right(iconright_variable_class))
+
+            if CONF_SCREENSAVER_WAKE_TARGET in card_config:
+                wake_target_id = card_config[CONF_SCREENSAVER_WAKE_TARGET]
+                if wake_target_id in card_ids:
+                    wake_target_index = card_ids[wake_target_id]
+                    wake_target_uuid = card_uuids[wake_target_index]
+                    cg.add(card_class.set_wake_target(wake_target_uuid))
+                else:
+                    raise cv.Invalid(f"wake_target '{wake_target_id}' not found in cards")
 
         gen_card_entities(
-            card_config.get(CONF_CARD_ENTITIES, []), 
-            page_info[2], 
-            card_class, 
+            card_config.get(CONF_CARD_ENTITIES, []),
+            page_info[2],
+            card_class,
             page_info[3])
 
         cg.add(cg.RawStatement("}"))
@@ -899,6 +963,24 @@ async def to_code(config):
         if config[CONF_DEFAULT_CARD] in card_ids:
             # Note: can only be called after all the default page has been created
             cg.add(nspanel.set_default_page(config[CONF_DEFAULT_CARD]))
+
+    # Set screensaver_page bookmark if specified
+    if CONF_SCREENSAVER_PAGE_ID in config:
+        if config[CONF_SCREENSAVER_PAGE_ID] in card_ids:
+            screensaver_page_id = config[CONF_SCREENSAVER_PAGE_ID]
+            cg.add(cg.RawExpression(
+                f'{nspanel.page_mgr_.bookmark_page}('
+                f'(uint8_t)esphome::{nspanel_lovelace_ns}::render_page_option::screensaver_page, '
+                f'"{screensaver_page_id}", true)'))
+
+    # Set default_page bookmark if specified
+    if CONF_DEFAULT_PAGE_ID in config:
+        if config[CONF_DEFAULT_PAGE_ID] in card_ids:
+            default_page_id = config[CONF_DEFAULT_PAGE_ID]
+            cg.add(cg.RawExpression(
+                f'{nspanel.page_mgr_.bookmark_page}('
+                f'(uint8_t)esphome::{nspanel_lovelace_ns}::render_page_option::default_page, '
+                f'"{default_page_id}", true)'))
 
     global custom_icons
     icon_arr: list[str] = []

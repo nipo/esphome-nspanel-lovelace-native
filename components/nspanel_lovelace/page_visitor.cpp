@@ -9,6 +9,10 @@ bool InheritancePageVisitor::visit(Page &page) { return false; }
 bool InheritancePageVisitor::visit(Screensaver &page) {
   return visit(static_cast<Page &>(page));
 }
+bool InheritancePageVisitor::visit(Screensaver2 &page) {
+  return visit(static_cast<Screensaver &>(page)) ||
+         visit(static_cast<Page &>(page));
+}
 bool InheritancePageVisitor::visit(Card &page) {
   return visit(static_cast<Page &>(page));
 }

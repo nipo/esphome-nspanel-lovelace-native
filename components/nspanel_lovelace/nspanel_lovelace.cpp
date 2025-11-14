@@ -690,13 +690,15 @@ void NSPanelLovelace::render_item_update_(Page *page) {
   page->render(this->command_buffer_);
   this->send_buffered_command_();
 
-  if (this->screensaver_ != nullptr && page->is_type(page_type::screensaver)) {
+  if (this->screensaver_ != nullptr && (page->is_type(page_type::screensaver) || page->is_type(page_type::screensaver2))) {
+    // Render status icons (which will use global button_left/button_right if no card-specific icons configured)
     if (this->screensaver_->should_render_status_update()) {
       this->screensaver_->render_status_update(this->command_buffer_);
       this->send_buffered_command_();
     }
   }
 }
+
 
 // entityUpdateDetail~{internalName}~{tHeading}~{tHeadingColor}~{b1}~{tB1Color}~{b2}~[tB2Color}~{tText}~{tTextColor}~{sleepTimeout}~{font}~{alt_icon}~{altIconColor}
 // Possible 'font' options:
@@ -1733,6 +1735,16 @@ void NSPanelLovelace::process_button_press_(
 
     // exit screensaver when screen tapped once or twice when double tap is enabled
     if ((!this->double_tap_to_unlock_ && value == "1") || value >= "2") {
+      // Check if screensaver has a specific wake_target set
+      if (this->screensaver_ != nullptr) {
+        Screensaver* ss = static_cast<Screensaver*>(this->screensaver_);
+        const std::string& wake_target = ss->get_wake_target();
+        if (!wake_target.empty()) {
+          this->render_page_(wake_target);
+          return;
+        }
+      }
+      // Otherwise use default_page
       this->render_page_(render_page_option::default_page);
     }
     // screen tapped multiple times
@@ -2272,7 +2284,7 @@ void NSPanelLovelace::call_ha_service_(
     const std::string &service,
     const std::map<std::string, std::string> &data,
     const std::map<std::string, std::string> &data_template) {
-  api::HomeassistantServiceResponse resp;
+  api::HomeassistantActionRequest resp;
   #if ESPHOME_VERSION_CODE >= VERSION_CODE(2025,8,0)
     resp.set_service(esphome::StringRef(service));
   #else
@@ -2308,7 +2320,7 @@ void NSPanelLovelace::call_ha_service_(
     resp.data_template.push_back(kv);
   }
 
-  api::global_api_server->send_homeassistant_service_call(resp);
+  api::global_api_server->send_homeassistant_action(resp);
 }
 
 void NSPanelLovelace::on_entity_state_update_(std::string entity_id, std::string state) {

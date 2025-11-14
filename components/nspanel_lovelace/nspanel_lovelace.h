@@ -78,6 +78,24 @@ public:
     return this->screensaver_;
   }
 
+  template <class... TArgs>
+  Screensaver2* create_screensaver2(TArgs&&... args) {
+    if (this->screensaver_ == nullptr) {
+      this->screensaver_ = this->page_mgr_
+        .find_bookmarked_page<Screensaver2>((uint8_t)render_page_option::screensaver_page);
+      if (this->screensaver_ != nullptr)
+        return static_cast<Screensaver2*>(this->screensaver_);
+    }
+    this->screensaver_ = this->page_mgr_
+      .insert_page<Screensaver2>(0, std::forward<TArgs>(args)...);
+    // Ensure the page is skipped when cycling the pages
+    this->screensaver_->set_hidden(true);
+    this->screensaver_->set_on_item_added_callback(
+      std::bind(&NSPanelLovelace::on_page_item_added_callback,
+        this, std::placeholders::_1));
+    return static_cast<Screensaver2*>(this->screensaver_);
+  }
+
   template <typename TPage, typename... TArgs>
   TPage* create_page(TArgs&&... args) {
     static_assert(
@@ -126,7 +144,7 @@ public:
 
   bool get_double_tap_to_unlock() const { return this->double_tap_to_unlock_; }
   void set_double_tap_to_unlock(bool value) { this->double_tap_to_unlock_ = value; }
-  
+
   void render_screensaver_page() { this->render_page_(render_page_option::screensaver_page); }
   void render_next_page() { this->render_page_(render_page_option::next); }
   void render_previous_page() { this->render_page_(render_page_option::prev); }
