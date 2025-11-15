@@ -164,7 +164,11 @@ void NSPanelLovelace::setup() {
         entity->is_type(entity_type::sun) ||
         entity->is_type(entity_type::vacuum) ||
         entity->is_type(entity_type::lock) ||
-        entity->is_type(entity_type::person)) {
+        entity->is_type(entity_type::person) ||
+        entity->is_type(entity_type::script) ||
+        entity->is_type(entity_type::scene) ||
+        entity->is_type(entity_type::button) ||
+        entity->is_type(entity_type::input_button)) {
       add_state_subscription = true;
     }
     // icons and unit_of_measurement based on state and device_class
@@ -328,6 +332,11 @@ void NSPanelLovelace::setup() {
       this->subscribe_homeassistant_state(
         &NSPanelLovelace::on_entity_state_update_,
         entity_id);
+      // Subscribe to friendly_name for all entities so CardItem can use it
+      // when display_name is not explicitly set
+      this->subscribe_homeassistant_state_attr(
+          &NSPanelLovelace::on_entity_attribute_update_,
+          entity_id, to_string(ha_attr_type::friendly_name));
     }
   }
 
