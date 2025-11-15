@@ -19,6 +19,12 @@ constexpr uint16_t DEFAULT_SLEEP_TIMEOUT_S = 20u;
 // Change this value when the state object structure changes
 constexpr uint32_t RESTORE_STATE_VERSION = 0xA62E0210;
 
+// HMI text field size limits to prevent buffer overflows in Nextion display
+// These values are conservative based on HMI variable definitions in various pages
+constexpr size_t MAX_HMI_DISPLAY_NAME_LENGTH = 32u; // 80?
+constexpr size_t MAX_HMI_VALUE_LENGTH = 32u; // 200?
+constexpr size_t MAX_HMI_TITLE_LENGTH = 32u; // 80?
+
 class Configuration {
 public:
   Configuration(Configuration const&) = delete;

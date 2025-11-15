@@ -60,7 +60,24 @@ inline void replace_all(std::string &s, const char oldChar, const char newChar) 
 }
 
 inline const char* value_or_empty(const char* s) {
-  return s == nullptr ? "" : s; 
+  return s == nullptr ? "" : s;
+}
+
+// Truncate string to maximum length if needed to prevent HMI buffer overflows
+// Returns a reference to the input string for chaining
+inline std::string& truncate_if_needed(std::string &s, size_t max_length) {
+  if (s.length() > max_length) {
+    s.resize(max_length);
+  }
+  return s;
+}
+
+// Truncate string to maximum length and return truncated copy
+inline std::string truncate_copy(const std::string &s, size_t max_length) {
+  if (s.length() > max_length) {
+    return s.substr(0, max_length);
+  }
+  return s;
 }
 
 inline unsigned long value_or_default(const std::string &str, unsigned long default_value) {

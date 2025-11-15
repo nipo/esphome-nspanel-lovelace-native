@@ -113,10 +113,15 @@ std::string &PageItem_Icon::render_(std::string &buffer) {
 PageItem_DisplayName::PageItem_DisplayName(
     IHaveRenderInvalid *const parent, const std::string &display_name) :
     ISetRenderInvalid(parent),
-    display_name_(display_name) {}
+    display_name_(display_name) {
+  // Truncate to prevent HMI buffer overflow
+  truncate_if_needed(this->display_name_, MAX_HMI_DISPLAY_NAME_LENGTH);
+}
 
 void PageItem_DisplayName::set_display_name(const std::string &display_name) {
   this->display_name_ = display_name;
+  // Truncate to prevent HMI buffer overflow
+  truncate_if_needed(this->display_name_, MAX_HMI_DISPLAY_NAME_LENGTH);
   set_render_invalid_();
 }
 
@@ -131,16 +136,23 @@ std::string &PageItem_DisplayName::render_(std::string &buffer) {
 PageItem_Value::PageItem_Value(
     IHaveRenderInvalid *const parent, const std::string &value) :
     ISetRenderInvalid(parent),
-    value_(value) {}
+    value_(value) {
+  // Truncate to prevent HMI buffer overflow
+  truncate_if_needed(this->value_, MAX_HMI_VALUE_LENGTH);
+}
 
 bool PageItem_Value::set_value(const std::string &value) {
   this->value_ = value;
+  // Truncate to prevent HMI buffer overflow
+  truncate_if_needed(this->value_, MAX_HMI_VALUE_LENGTH);
   set_render_invalid_();
   return true;
 }
 
 void PageItem_Value::set_value_postfix(const std::string &value_postfix) {
   this->value_postfix_ = value_postfix;
+  // Note: postfix is typically small (like "°C"), but still truncate for safety
+  truncate_if_needed(this->value_postfix_, 20);
   set_render_invalid_();
 }
 

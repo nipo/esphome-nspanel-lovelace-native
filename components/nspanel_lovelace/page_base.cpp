@@ -1,6 +1,7 @@
 #include "page_base.h"
 
 #include "config.h"
+#include "helpers.h"
 #include "types.h"
 
 namespace esphome {
@@ -23,19 +24,28 @@ Page::Page(
     page_type type, const std::string &uuid, const std::string &title) :
     uuid_(uuid), type_(type), render_type_(type),
     title_(title), hidden_(false),
-    sleep_timeout_(DEFAULT_SLEEP_TIMEOUT_S) {}
+    sleep_timeout_(DEFAULT_SLEEP_TIMEOUT_S) {
+  // Truncate title to prevent HMI buffer overflow
+  truncate_if_needed(this->title_, MAX_HMI_TITLE_LENGTH);
+}
 
 Page::Page(
     page_type type, const std::string &uuid, const std::string &title,
     const uint16_t sleep_timeout) :
     uuid_(uuid), type_(type), render_type_(type),
-    title_(title), hidden_(false), sleep_timeout_(sleep_timeout) {}
+    title_(title), hidden_(false), sleep_timeout_(sleep_timeout) {
+  // Truncate title to prevent HMI buffer overflow
+  truncate_if_needed(this->title_, MAX_HMI_TITLE_LENGTH);
+}
 
 // Copy constructor overridden so the uuid is cleared
 Page::Page(const Page &other) :
     uuid_(""), type_(other.type_), render_type_(other.render_type_),
     title_(other.title_), hidden_(other.hidden_),
-    sleep_timeout_(other.sleep_timeout_) {}
+    sleep_timeout_(other.sleep_timeout_) {
+  // Title should already be truncated from the source, but ensure it
+  truncate_if_needed(this->title_, MAX_HMI_TITLE_LENGTH);
+}
 
 void Page::accept(PageVisitor& visitor) { visitor.visit(*this); }
 
@@ -49,6 +59,12 @@ const char *Page::get_render_type_str() const {
 
 void Page::set_render_type(page_type type) {
   this->render_type_ = type;
+}
+
+void Page::set_title(const std::string &title) {
+  this->title_ = title;
+  // Truncate to prevent HMI buffer overflow
+  truncate_if_needed(this->title_, MAX_HMI_TITLE_LENGTH);
 }
 
 void Page::set_items_render_invalid() { 

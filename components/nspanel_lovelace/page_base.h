@@ -38,7 +38,7 @@ public:
   uint16_t get_sleep_timeout() const { return this->sleep_timeout_; }
 
   virtual void set_uuid(const std::string &uuid) { this->uuid_ = uuid; }
-  virtual void set_title(const std::string &title) { this->title_ = title; }
+  virtual void set_title(const std::string &title);
   virtual void set_hidden(const bool hidden) { this->hidden_ = hidden; }
   virtual void set_sleep_timeout(const uint16_t timeout) {
     this->sleep_timeout_ = timeout;
