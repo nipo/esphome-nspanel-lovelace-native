@@ -1395,18 +1395,18 @@ void NSPanelLovelace::notify_on_screensaver(
   // todo: could force a switch to screensaver or show the notification if
   //       the user navigates back to screensaver within the timeout period
   auto page = this->page_mgr_.current_page();
-  if (!page || !page->is_type(page_type::screensaver)) return;
-  
+  if (!page || !(page->is_type(page_type::screensaver) || page->is_type(page_type::screensaver2))) return;
+
   this->send_display_command(
     std::string("notify").append(1,SEPARATOR)
       .append(heading).append(1, SEPARATOR)
       .append(message));
-  
+
   if (timeout_ms > 0) {
     // hide the notification after a period of time
     this->set_timeout(timeout_ms, [this]() {
       auto page = this->page_mgr_.current_page();
-      if (!page || !page->is_type(page_type::screensaver)) return;
+      if (!page || !(page->is_type(page_type::screensaver) || page->is_type(page_type::screensaver2))) return;
       force_current_page_update_ = true;
       this->render_page_(render_page_option::screensaver_page);
     });

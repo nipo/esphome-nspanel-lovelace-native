@@ -449,6 +449,88 @@ Common format codes:
 
 See [strftime documentation](https://esphome.io/components/time/#strftime) for all codes.
 
+## Actions
+
+The NSPanel Lovelace component provides actions that can be used in automations.
+
+### Notify on Screensaver
+
+Display a notification overlay on the screensaver page. Works with both `screensaver` and `screensaver2` card types.
+
+```yaml
+on_...:
+  then:
+    - nspanel_lovelace.notify_on_screensaver:
+        heading: "Alert"              # Notification title (required)
+        message: "Door opened!"       # Notification message (required)
+        timeout_ms: 5000             # Auto-dismiss timeout in ms (optional, default: 0)
+```
+
+**Parameters:**
+
+- `heading` (required, templatable): Notification title text
+- `message` (required, templatable): Notification message text
+- `timeout_ms` (optional, templatable): Time in milliseconds before auto-dismissing the notification
+  - `0` (default): Notification stays until screensaver refreshes
+  - `> 0`: Auto-dismiss after specified milliseconds
+
+**Behavior:**
+
+- Only displays when the screensaver page is currently shown
+- Returns silently if not on screensaver page (no error)
+- Notification appears as an overlay on the screensaver
+- After timeout (if set), the screensaver re-renders to clear the notification
+
+**Examples:**
+
+Simple notification:
+```yaml
+binary_sensor:
+  - platform: gpio
+    # ...
+    on_press:
+      - nspanel_lovelace.notify_on_screensaver:
+          heading: "Motion Detected"
+          message: "Front door area"
+          timeout_ms: 10000
+```
+
+Using lambdas for dynamic content:
+```yaml
+sensor:
+  - platform: dht
+    # ...
+    on_value:
+      - nspanel_lovelace.notify_on_screensaver:
+          heading: !lambda 'return "Temperature Alert";'
+          message: !lambda 'return "Current: " + to_string(x) + "°C";'
+          timeout_ms: 5000
+```
+
+Expose as Home Assistant service:
+```yaml
+api:
+  services:
+    - service: notify_panel
+      variables:
+        title: string
+        msg: string
+      then:
+        - nspanel_lovelace.notify_on_screensaver:
+            heading: !lambda 'return title;'
+            message: !lambda 'return msg;'
+            timeout_ms: 10000
+```
+
+Then call from Home Assistant:
+```yaml
+# In Home Assistant automation
+service: esphome.baie_new_notify_panel
+data:
+  title: "Doorbell"
+  msg: "Someone is at the door"
+```
+
 ## Validation Rules
 
 ### Entity Limits by Card Type

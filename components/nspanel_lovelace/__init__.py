@@ -61,6 +61,10 @@ NSPanelLovelaceMsgIncomingTrigger = nspanel_lovelace_ns.class_(
     automation.Trigger.template(cg.std_string)
 )
 
+NotifyOnScreensaverAction = nspanel_lovelace_ns.class_(
+    "NotifyOnScreensaverAction", automation.Action
+)
+
 ENTITY_ID_RE = re.compile(r"^(?:(delete)|([\w]+[A-Za-z0-9]\.[\w]+[A-Za-z0-9])|(iText.[^~]*?))$")
 ## The list of currently supported entities
 ENTITY_TYPES = [
@@ -1375,6 +1379,33 @@ async def to_code(config):
         f"CUSTOM_ICONS {{{cg.ArrayInitializer(*icon_arr)}}};"))
 
     cg.add_define("USE_NSPANEL_LOVELACE")
+
+
+@automation.register_action(
+    "nspanel_lovelace.notify_on_screensaver",
+    NotifyOnScreensaverAction,
+    cv.Schema({
+        cv.GenerateID(): cv.use_id(NSPanelLovelace),
+        cv.Required("heading"): cv.templatable(cv.string),
+        cv.Required("message"): cv.templatable(cv.string),
+        cv.Optional("timeout_ms", default=0): cv.templatable(cv.uint32_t),
+    })
+)
+async def notify_on_screensaver_action_to_code(config, action_id, template_arg, args):
+    paren = await cg.get_variable(config[CONF_ID])
+    var = cg.new_Pvariable(action_id, template_arg, paren)
+
+    template_ = await cg.templatable(config["heading"], args, cg.std_string)
+    cg.add(var.set_heading(template_))
+
+    template_ = await cg.templatable(config["message"], args, cg.std_string)
+    cg.add(var.set_message(template_))
+
+    if "timeout_ms" in config:
+        template_ = await cg.templatable(config["timeout_ms"], args, cg.uint32)
+        cg.add(var.set_timeout_ms(template_))
+
+    return var
 
 
 ## see: https://esphome.io/components/wifi
