@@ -62,14 +62,26 @@ std::string &Card::render_nav(std::string &buffer) {
 
 CardItem::CardItem(const std::string &uuid, std::shared_ptr<Entity> entity) :
     StatefulPageItem(uuid, std::move(entity)),
-    PageItem_DisplayName(this) {}
+    PageItem_DisplayName(this),
+    display_name_explicit_(false) {}
 
 CardItem::CardItem(const std::string &uuid, std::shared_ptr<Entity> entity,
     const std::string &display_name) :
     StatefulPageItem(uuid, std::move(entity)),
-    PageItem_DisplayName(this, display_name) {}
+    PageItem_DisplayName(this, display_name),
+    display_name_explicit_(true) {}
 
 void CardItem::accept(PageItemVisitor& visitor) { visitor.visit(*this); }
+
+void CardItem::on_entity_attribute_change(ha_attr_type attr, const std::string &value) {
+  // Call parent implementation first
+  StatefulPageItem::on_entity_attribute_change(attr, value);
+
+  // If display_name was not explicitly set, use friendly_name from entity
+  if (!this->display_name_explicit_ && attr == ha_attr_type::friendly_name) {
+    this->set_display_name(value);
+  }
+}
 
 std::string &CardItem::render_(std::string &buffer) {
   StatefulPageItem::render_(buffer);

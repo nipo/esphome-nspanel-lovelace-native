@@ -518,6 +518,7 @@ enum class ha_attr_type : uint8_t {
   // general
   entity_id,
   state,
+  friendly_name,
   device_class,
   supported_features,
   unit_of_measurement,
@@ -544,6 +545,10 @@ enum class ha_attr_type : uint8_t {
   temperature,
   temperature_unit,
   forecast,
+  wind_speed,
+  precipitation,
+  temp_min,
+  temp_max,
   // timer
   duration,
   remaining,
@@ -583,6 +588,9 @@ enum class ha_attr_type : uint8_t {
   // fan
   percentage,
   percentage_step,
+  // custom sensor attributes
+  suggested_color,
+  tarif,
 };
 
 static constexpr const char* ha_attr_names [] = {
@@ -590,6 +598,7 @@ static constexpr const char* ha_attr_names [] = {
   // general
   "entity_id",
   "state",
+  "friendly_name",
   "device_class",
   "supported_features",
   "unit_of_measurement",
@@ -616,6 +625,10 @@ static constexpr const char* ha_attr_names [] = {
   "temperature",
   "temperature_unit",
   "forecast",
+  "wind_speed",
+  "precipitation",
+  "temp_min",
+  "temp_max",
   // timer
   "duration",
   "remaining",
@@ -655,6 +668,9 @@ static constexpr const char* ha_attr_names [] = {
   // fan
   "percentage",
   "percentage_step",
+  // custom sensor attributes
+  "suggested_color",
+  "tarif",
 };
 
 inline const char *to_string(ha_attr_type attr) {

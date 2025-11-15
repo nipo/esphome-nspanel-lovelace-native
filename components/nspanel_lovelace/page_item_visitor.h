@@ -14,6 +14,7 @@ class DeleteItem;
 class NavigationItem;
 class StatusIconItem;
 class WeatherItem;
+class ScreensaverEntityItem;
 class AlarmButtonItem;
 class AlarmIconItem;
 class CardItem;
@@ -28,6 +29,7 @@ public:
   virtual bool visit(NavigationItem &) = 0;
   virtual bool visit(StatusIconItem &) = 0;
   virtual bool visit(WeatherItem &) = 0;
+  virtual bool visit(ScreensaverEntityItem &) = 0;
   virtual bool visit(AlarmButtonItem &) = 0;
   virtual bool visit(AlarmIconItem &) = 0;
   virtual bool visit(CardItem &) = 0;
@@ -43,6 +45,7 @@ public:
   virtual bool visit(NavigationItem &);
   virtual bool visit(StatusIconItem &);
   virtual bool visit(WeatherItem &);
+  virtual bool visit(ScreensaverEntityItem &);
   virtual bool visit(AlarmButtonItem &);
   virtual bool visit(AlarmIconItem &);
   virtual bool visit(CardItem &);

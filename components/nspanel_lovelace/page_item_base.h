@@ -203,6 +203,11 @@ public:
   }
   Entity* get_entity() const { return this->entity_.get(); }
 
+  // Set a custom state callback (for lambdas)
+  void set_custom_state_callback(std::function<void(StatefulPageItem *)> callback) {
+    this->on_state_callback_ = callback;
+  }
+
 protected:
   const std::shared_ptr<Entity> entity_;
   // A function which modifies the entity when the state changes

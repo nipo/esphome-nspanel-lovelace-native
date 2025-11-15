@@ -20,6 +20,10 @@ bool InheritancePageItemVisitor::visit(StatusIconItem &item) {
 bool InheritancePageItemVisitor::visit(WeatherItem &item) {
   return visit(static_cast<PageItem &>(item));
 }
+bool InheritancePageItemVisitor::visit(ScreensaverEntityItem &item) {
+  return visit(static_cast<StatefulPageItem &>(item)) ||
+          visit(static_cast<PageItem &>(item));
+}
 bool InheritancePageItemVisitor::visit(AlarmButtonItem &item) {
   return visit(static_cast<PageItem &>(item));
 }

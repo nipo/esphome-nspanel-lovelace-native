@@ -107,6 +107,38 @@ protected:
 };
 
 /*
+ * =============== ScreensaverEntityItem ===============
+ */
+
+class ScreensaverEntityItem :
+    public StatefulPageItem,
+    public PageItem_DisplayName,
+    public PageItem_Value {
+public:
+  ScreensaverEntityItem(const std::string &uuid, std::shared_ptr<Entity> entity);
+  ScreensaverEntityItem(
+      const std::string &uuid, std::shared_ptr<Entity> entity,
+      const std::string &display_name);
+  ScreensaverEntityItem(
+      const std::string &uuid, std::shared_ptr<Entity> entity,
+      const std::string &display_name, const std::string &value);
+  // virtual ~ScreensaverEntityItem() {}
+
+  void accept(PageItemVisitor& visitor) override;
+
+  // Override to handle friendly_name attribute for auto-naming
+  void on_entity_attribute_change(ha_attr_type attr, const std::string &value) override;
+
+protected:
+  // Track whether display_name was explicitly set
+  bool display_name_explicit_ = false;
+
+  // output: icon~iconColor~displayName~value
+  std::string &render_(std::string &buffer) override;
+  uint16_t get_render_buffer_reserve_() const override;
+};
+
+/*
  * =============== AlarmButtonItem ===============
  */
 

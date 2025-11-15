@@ -3,6 +3,7 @@ import esphome.config_validation as cv
 import esphome.config_helpers as ch
 import esphome.codegen as cg
 import esphome.core as core
+from esphome.core import Lambda
 import re
 import logging
 from typing import Union
@@ -28,6 +29,7 @@ def AUTO_LOAD():
 _LOGGER = logging.getLogger(__name__)
 
 card_ids: dict[str] = {}
+card_titles: dict[str, str] = {}  # Map card_id to card title for navigate entity auto-naming
 entity_ids: dict[str] = {}
 entity_id_index = 0
 uuid_index = 0
@@ -152,11 +154,13 @@ CONF_CARDS = "cards"
 CONF_CARD_TYPE = "type"
 CONF_CARD_HIDDEN = "hidden"
 CONF_CARD_TITLE = "title"
+CONF_CARD_NAV_LEFT = "navItem1"
+CONF_CARD_NAV_RIGHT = "navItem2"
 CONF_CARD_ENTITIES = "entities"
 CONF_CARD_ENTITIES_NAME = "name"
-CONF_CARD_ENTITIES_ICON_LAMBDA = "icon_lambda"
-CONF_CARD_ENTITIES_COLOR_LAMBDA = "color_lambda"
-CONF_CARD_ENTITIES_NAME_LAMBDA = "name_lambda"
+CONF_CARD_ENTITIES_VALUE = "value"
+CONF_CARD_ENTITIES_COLOR = "color"
+CONF_CARD_ENTITIES_DEPENDS_ON = "depends_on"
 
 CARD_SCREEN_SAVER=CONF_SCREENSAVER
 CARD_SCREEN_SAVER2="screensaver2"
@@ -257,6 +261,78 @@ def valid_icon_value(value):
         f"Must be a string, got {value}. did you forget putting quotes around the value?"
     )
 
+def rgb_to_rgb565(r, g, b):
+    """Convert RGB888 to RGB565"""
+    return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
+
+def parse_color_value(value):
+    """Parse color from various formats: int (RGB565), hex string (#RRGGBB), or color name"""
+    # If already an integer, assume it's RGB565
+    if isinstance(value, int):
+        return value
+
+    if not isinstance(value, str):
+        raise cv.Invalid(f"Color must be a string or integer, got {type(value).__name__}")
+
+    value = value.strip()
+
+    # Check for hex color (#RRGGBB or #RGB)
+    if value.startswith('#'):
+        hex_color = value[1:]
+        if len(hex_color) == 6:
+            # #RRGGBB
+            r = int(hex_color[0:2], 16)
+            g = int(hex_color[2:4], 16)
+            b = int(hex_color[4:6], 16)
+            return rgb_to_rgb565(r, g, b)
+        elif len(hex_color) == 3:
+            # #RGB - expand to #RRGGBB
+            r = int(hex_color[0] * 2, 16)
+            g = int(hex_color[1] * 2, 16)
+            b = int(hex_color[2] * 2, 16)
+            return rgb_to_rgb565(r, g, b)
+        else:
+            raise cv.Invalid(f"Hex color must be #RRGGBB or #RGB format, got '{value}'")
+
+    # Color names mapping to RGB888
+    color_names = {
+        'black': (0, 0, 0),
+        'white': (255, 255, 255),
+        'red': (255, 0, 0),
+        'green': (0, 255, 0),
+        'blue': (0, 0, 255),
+        'yellow': (255, 255, 0),
+        'cyan': (0, 255, 255),
+        'magenta': (255, 0, 255),
+        'orange': (255, 165, 0),
+        'purple': (128, 0, 128),
+        'pink': (255, 192, 203),
+        'gray': (128, 128, 128),
+        'grey': (128, 128, 128),
+        'darkgray': (64, 64, 64),
+        'darkgrey': (64, 64, 64),
+        'lightgray': (192, 192, 192),
+        'lightgrey': (192, 192, 192),
+    }
+
+    value_lower = value.lower()
+    if value_lower in color_names:
+        r, g, b = color_names[value_lower]
+        return rgb_to_rgb565(r, g, b)
+
+    # Try parsing as decimal integer string
+    try:
+        return int(value)
+    except ValueError:
+        raise cv.Invalid(
+            f"Invalid color '{value}'. Use: color name (red, blue, etc), "
+            f"hex (#RRGGBB or #RGB), or RGB565 integer (0-65535)"
+        )
+
+def valid_color_value(value):
+    """Validator for color field"""
+    return parse_color_value(value)
+
 def valid_uuid(value):
     """Validate that a given config value is a valid uuid."""
     value = cv.string(value)
@@ -349,11 +425,16 @@ SCHEMA_STATUS_ICON = cv.Schema({
 
 SCHEMA_CARD_ENTITY = cv.Schema({
     cv.Required(CONF_ENTITY_ID): valid_entity_id(),
-    cv.Optional(CONF_CARD_ENTITIES_NAME): cv.string,
+    cv.Optional(CONF_CARD_ENTITIES_NAME): cv.Any(cv.string, cv.returning_lambda),
+    cv.Optional(CONF_CARD_ENTITIES_VALUE): cv.Any(cv.string, cv.returning_lambda),
+    cv.Optional(CONF_CARD_ENTITIES_COLOR): cv.Any(valid_color_value, cv.returning_lambda),
+    cv.Optional(CONF_ICON): cv.Any(SCHEMA_ICON, cv.returning_lambda),
+    cv.Optional(CONF_CARD_ENTITIES_DEPENDS_ON): cv.ensure_list(valid_entity_id()),
+})
+
+SCHEMA_NAV_ITEM = cv.Schema({
+    cv.Required(CONF_ENTITY_ID): valid_entity_id(),  # Should be navigate.xxx
     cv.Optional(CONF_ICON): SCHEMA_ICON,
-    cv.Optional(CONF_CARD_ENTITIES_ICON_LAMBDA): cv.returning_lambda,
-    cv.Optional(CONF_CARD_ENTITIES_COLOR_LAMBDA): cv.returning_lambda,
-    cv.Optional(CONF_CARD_ENTITIES_NAME_LAMBDA): cv.returning_lambda,
 })
 
 SCHEMA_SCREENSAVER = cv.Schema({
@@ -400,6 +481,8 @@ SCHEMA_SCREENSAVER2 = cv.Schema({
 SCHEMA_CARD_BASE = cv.Schema({
     cv.Optional(CONF_CARD_TITLE): cv.string,
     cv.Optional(CONF_CARD_HIDDEN, default=False): cv.boolean,
+    cv.Optional(CONF_CARD_NAV_LEFT): SCHEMA_NAV_ITEM,
+    cv.Optional(CONF_CARD_NAV_RIGHT): SCHEMA_NAV_ITEM,
     # Timeout range from 0s to 65s. 0s means disable screensaver.
     # note: Max is limited by HMI firmware: https://github.com/joBr99/nspanel-lovelace-ui/blob/22e96f2b3ad0cd3382008eac9b4d6a27982404b8/HMI/README.md?plain=1#L91
     cv.Optional(CONF_SLEEP_TIMEOUT, default=10): cv.int_range(0, 120)
@@ -430,13 +513,14 @@ def get_card_entities_length_limits(card_type: str, model: str = 'eu') -> list[i
     return [0,0]
 
 def validate_config(config):
-    global card_ids
+    global card_ids, card_titles
     model = config[CONF_MODEL]
     if CONF_LANGUAGE not in config[CONF_LOCALE]:
         raise cv.Invalid("A language must be specified in locale")
-    # Build a mapping of card ids to their index
+    # Build a mapping of card ids to their index and titles
     for i, (card_id, card_config) in enumerate(config.get(CONF_CARDS, {}).items()):
         card_ids[card_id] = i
+        card_titles[card_id] = card_config.get(CONF_CARD_TITLE, card_id)
 
     if CONF_DEFAULT_CARD in config and card_ids.get(config[CONF_DEFAULT_CARD]) is None:
         raise cv.Invalid(f"Cannot find a card with the id '{config[CONF_DEFAULT_CARD]}'", [CONF_DEFAULT_CARD])
@@ -593,6 +677,7 @@ MediaCard = nspanel_lovelace_ns.class_("MediaCard")
 DeleteItem = nspanel_lovelace_ns.class_("DeleteItem")
 NavigationItem = nspanel_lovelace_ns.class_("NavigationItem")
 StatusIconItem = nspanel_lovelace_ns.class_("StatusIconItem")
+ScreensaverEntityItem = nspanel_lovelace_ns.class_("ScreensaverEntityItem")
 WeatherItem = nspanel_lovelace_ns.class_("WeatherItem")
 EntitiesCardEntityItem = nspanel_lovelace_ns.class_("EntitiesCardEntityItem")
 GridCardEntityItem = nspanel_lovelace_ns.class_("GridCardEntityItem")
@@ -647,14 +732,22 @@ def generate_icon_config(icon_config, parent_class: cg.MockObj = None) -> Union[
         return attrs
 
 def generate_entity_lambdas(entity_config, entity_class: cg.MockObjClass, variable_name: str):
-    """Generate lambda callbacks for dynamic icon, color, and name changes based on entity state."""
+    """Generate lambda callbacks for dynamic icon, color, name, and value changes based on entity state."""
 
     # Check if any lambdas are defined
-    has_icon_lambda = CONF_CARD_ENTITIES_ICON_LAMBDA in entity_config
-    has_color_lambda = CONF_CARD_ENTITIES_COLOR_LAMBDA in entity_config
-    has_name_lambda = CONF_CARD_ENTITIES_NAME_LAMBDA in entity_config
+    icon_value = entity_config.get(CONF_ICON, None)
+    has_icon_lambda = icon_value is not None and isinstance(icon_value, Lambda)
 
-    if not (has_icon_lambda or has_color_lambda or has_name_lambda):
+    color_value = entity_config.get(CONF_CARD_ENTITIES_COLOR, None)
+    has_color_lambda = color_value is not None and isinstance(color_value, Lambda)
+
+    name_value = entity_config.get(CONF_CARD_ENTITIES_NAME, None)
+    has_name_lambda = name_value is not None and isinstance(name_value, Lambda)
+
+    value_value = entity_config.get(CONF_CARD_ENTITIES_VALUE, None)
+    has_value_lambda = value_value is not None and isinstance(value_value, Lambda)
+
+    if not (has_icon_lambda or has_color_lambda or has_name_lambda or has_value_lambda):
         return
 
     # Get the entity pointer to access state in the lambda
@@ -668,14 +761,22 @@ def generate_entity_lambdas(entity_config, entity_class: cg.MockObjClass, variab
     lambda_code_parts.append(f"auto {callback_name} = [](StatefulPageItem *item) {{")
     lambda_code_parts.append(f"  auto state = item->get_state();")
     lambda_code_parts.append(f"  auto entity = item->get_entity();")
+    lambda_code_parts.append(f"  // Helper lambda to get attributes from main entity")
+    lambda_code_parts.append(f"  auto attr = [&](ha_attr_type type, const std::string& default_val = \"\") -> const std::string& {{")
+    lambda_code_parts.append(f"    return entity->get_attribute(type, default_val);")
+    lambda_code_parts.append(f"  }};")
+    lambda_code_parts.append(f"  // Helper lambda to access other entities")
+    lambda_code_parts.append(f"  auto other_entity = [](const std::string& entity_id) -> Entity* {{")
+    lambda_code_parts.append(f"    return id(nspanel).get_entity_(entity_id);")
+    lambda_code_parts.append(f"  }};")
 
     # Icon lambda
     if has_icon_lambda:
-        icon_lambda = entity_config[CONF_CARD_ENTITIES_ICON_LAMBDA]
+        icon_lambda = entity_config.get(CONF_ICON)
         lambda_code_parts.append(f"  // Icon lambda")
         lambda_code_parts.append(f"  {{")
         lambda_code_parts.append(f"    auto x = state;")
-        lambda_code_parts.append(f"    auto result = [&]() -> const char* {{ {icon_lambda} }}();")
+        lambda_code_parts.append(f"    auto result = [&]() -> const icon_char_t* {{ {icon_lambda} }}();")
         lambda_code_parts.append(f"    if (result != nullptr) {{")
         lambda_code_parts.append(f"      item->set_icon_value(result);")
         lambda_code_parts.append(f"    }}")
@@ -683,7 +784,7 @@ def generate_entity_lambdas(entity_config, entity_class: cg.MockObjClass, variab
 
     # Color lambda
     if has_color_lambda:
-        color_lambda = entity_config[CONF_CARD_ENTITIES_COLOR_LAMBDA]
+        color_lambda = entity_config.get(CONF_CARD_ENTITIES_COLOR)
         lambda_code_parts.append(f"  // Color lambda")
         lambda_code_parts.append(f"  {{")
         lambda_code_parts.append(f"    auto x = state;")
@@ -693,12 +794,25 @@ def generate_entity_lambdas(entity_config, entity_class: cg.MockObjClass, variab
 
     # Name lambda
     if has_name_lambda:
-        name_lambda = entity_config[CONF_CARD_ENTITIES_NAME_LAMBDA]
+        name_lambda = entity_config.get(CONF_CARD_ENTITIES_NAME)
         lambda_code_parts.append(f"  // Name lambda")
         lambda_code_parts.append(f"  {{")
         lambda_code_parts.append(f"    auto x = state;")
         lambda_code_parts.append(f"    auto result = [&]() -> std::string {{ {name_lambda} }}();")
-        lambda_code_parts.append(f"    item->set_display_name(result);")
+        lambda_code_parts.append(f"    static_cast<CardItem*>(item)->set_display_name(result);")
+        lambda_code_parts.append(f"  }}")
+
+    # Value lambda (for ScreensaverEntityItem)
+    if has_value_lambda:
+        value_lambda = entity_config.get(CONF_CARD_ENTITIES_VALUE)
+        lambda_code_parts.append(f"  // Value lambda")
+        lambda_code_parts.append(f"  {{")
+        lambda_code_parts.append(f"    auto x = state;")
+        lambda_code_parts.append(f"    auto result = [&]() -> std::string {{ {value_lambda} }}();")
+        lambda_code_parts.append(f"    auto *screensaver_item = page_item_cast<ScreensaverEntityItem>(item);")
+        lambda_code_parts.append(f"    if (screensaver_item != nullptr) {{")
+        lambda_code_parts.append(f"      screensaver_item->set_value(result);")
+        lambda_code_parts.append(f"    }}")
         lambda_code_parts.append(f"  }}")
 
     lambda_code_parts.append(f"}};")
@@ -708,8 +822,37 @@ def generate_entity_lambdas(entity_config, entity_class: cg.MockObjClass, variab
         cg.add(cg.RawStatement(line))
 
     # Set the custom callback on the entity
-    # We need to wrap the existing callback and add our lambda execution
-    cg.add(cg.RawStatement(f"{variable_name}->on_state_callback_ = {callback_name};"))
+    cg.add(cg.RawStatement(f"{variable_name}->set_custom_state_callback({callback_name});"))
+
+multi_entity_subscribers = []
+
+def generate_multi_entity_subscription(entity_config, entity_class: cg.MockObjClass, variable_name: str):
+    """Generate multi-entity subscription code for depends_on entities."""
+    global multi_entity_subscribers
+
+    depends_on = entity_config.get(CONF_CARD_ENTITIES_DEPENDS_ON, [])
+    if not depends_on:
+        return
+
+    # Create a unique name for the multi-entity subscriber
+    subscriber_name = f"{variable_name}_multi_sub"
+
+    # Create the MultiEntitySubscriber instance
+    cg.add(cg.RawStatement(
+        f"auto {subscriber_name} = new MultiEntitySubscriber({variable_name}.get());"
+    ))
+
+    # Add each dependent entity to the subscriber
+    for dep_entity_id in depends_on:
+        # Make sure the entity is registered so it gets created
+        add_entity_id(dep_entity_id)
+        # Use add_watched_entity_id which will be resolved later in setup()
+        cg.add(cg.RawStatement(
+            f"{subscriber_name}->add_watched_entity_id(\"{dep_entity_id}\");"
+        ))
+
+    # Store the subscriber name so we can call setup() on it later
+    multi_entity_subscribers.append(subscriber_name)
 
 def gen_card_entities(entities_config, card_class: cg.MockObjClass, card_variable: cg.MockObjClass, entity_type: cg.MockObjClass):
     global item_counter
@@ -733,28 +876,90 @@ def gen_card_entities(entities_config, card_class: cg.MockObjClass, card_variabl
             continue
 
         entity_id = get_entity_id(entity_config.get(CONF_ENTITY_ID))
-        display_name = entity_config.get(CONF_CARD_ENTITIES_NAME, None)
-        # if display_name != None:
-        #     entity_class = cg.new_Pvariable(variable_name, entity_config[CONF_CARD_ENTITIES_ID], entity_config[CONF_CARD_ENTITIES_NAME])
-        # else:
-        #     entity_class = cg.new_Pvariable(variable_name, entity_config[CONF_CARD_ENTITIES_ID])
+
+        # Extract name and value, checking if they're lambdas or static values
+        name_value = entity_config.get(CONF_CARD_ENTITIES_NAME, "")
+        value_value = entity_config.get(CONF_CARD_ENTITIES_VALUE, "")
+
+        # Separate static values from lambdas
+        display_name = name_value if not isinstance(name_value, Lambda) else ""
+        value = value_value if not isinstance(value_value, Lambda) else ""
+
+        # Auto-populate display_name for navigate.* entities if not explicitly set
+        if not display_name and not isinstance(name_value, Lambda) and entity_config.get(CONF_ENTITY_ID, "").startswith('navigate.'):
+            global card_titles
+            target_card_id = entity_config.get(CONF_ENTITY_ID).split('.', 1)[1]
+            display_name = card_titles.get(target_card_id, "")
 
         # StatusIconItem doesn't take display_name parameter
-        if entity_type == StatusIconItem:
-            icon_statement = get_status_icon_statement(entity_config, StatusIconItem)
+        if str(entity_type) == str(StatusIconItem):
+            icon_statement = get_status_icon_statement(entity_config, entity_type)
             cg.add(cg.RawExpression(f"auto {variable_name} = {icon_statement}"))
             # StatusIconItem doesn't support lambdas (no set_display_name, protected on_state_callback_)
         else:
-            cg.add(cg.RawExpression(
-                f"auto {variable_name} = "
-                f"{make_shared.template(entity_type).__call__(get_new_uuid(), entity_id, display_name)}"))
-            generate_icon_config(entity_config.get(CONF_ICON, None), entity_class)
+            # For non-StatusIconItem entities, use the constructor with display_name and/or value
+            # Check if this is ScreensaverEntityItem which supports value parameter
+            is_screensaver_entity = str(entity_type) == str(ScreensaverEntityItem)
 
-            # Generate lambda callbacks for dynamic icon/color/name changes
+            if is_screensaver_entity and display_name and value:
+                # ScreensaverEntityItem with both display_name and value
+                cg.add(cg.RawExpression(
+                    f"auto {variable_name} = "
+                    f"{make_shared.template(entity_type).__call__(get_new_uuid(), entity_id, cg.safe_exp(display_name), cg.safe_exp(value))}"))
+            elif display_name:
+                # Any entity type with display_name
+                cg.add(cg.RawExpression(
+                    f"auto {variable_name} = "
+                    f"{make_shared.template(entity_type).__call__(get_new_uuid(), entity_id, cg.safe_exp(display_name))}"))
+            else:
+                # No display_name
+                cg.add(cg.RawExpression(
+                    f"auto {variable_name} = "
+                    f"{make_shared.template(entity_type).__call__(get_new_uuid(), entity_id)}"))
+
+            # Handle icon - can be static or lambda
+            icon_value = entity_config.get(CONF_ICON, None)
+            if not isinstance(icon_value, Lambda):
+                generate_icon_config(icon_value, entity_class)
+
+            # Set static color if provided and not a lambda
+            color_value = entity_config.get(CONF_CARD_ENTITIES_COLOR, None)
+            if color_value is not None and not isinstance(color_value, Lambda):
+                cg.add(entity_class.set_icon_color(color_value))
+
+            # Generate lambda callbacks for dynamic icon/color/name/value changes
             # Only for card entities (CardItem subclasses), not StatusIconItem
             generate_entity_lambdas(entity_config, entity_class, variable_name)
 
+            # Generate multi-entity subscription for depends_on entities
+            generate_multi_entity_subscription(entity_config, entity_class, variable_name)
+
         cg.add(card_variable.add_item(entity_class))
+
+def gen_nav_item(nav_config, target_uuid: str, default_icon_hex: str):
+    """Generate a NavigationItem from config or use defaults"""
+    global card_titles
+
+    # If nav_config is provided, use it; otherwise create default nav with target_uuid
+    if nav_config:
+        # Extract target from entity_id (navigate.xxx)
+        entity_id = nav_config.get(CONF_ENTITY_ID, f"navigate.{target_uuid}")
+        if entity_id.startswith('navigate.'):
+            target_uuid = entity_id.split('.', 1)[1]
+
+    # Get icon from config or use default
+    if nav_config and CONF_ICON in nav_config:
+        icon_config = nav_config[CONF_ICON]
+    else:
+        # Use default icon - convert hex to icon string
+        icon_config = default_icon_hex
+
+    attrs = generate_icon_config(icon_config, None)
+    icon_value = attrs["value"] if attrs and attrs["value"] else get_icon(default_icon_hex)
+
+    # Build NavigationItem constructor statement
+    nav_statement = f'new {NavigationItem}("{get_new_uuid()}", "{target_uuid}", {icon_value})'
+    return cg.RawStatement(nav_statement)
 
 def get_status_icon_statement(icon_config, icon_class: cg.MockObjClass, default_icon_value: str = 'alert-circle-outline'):
     entity_id = get_entity_id(icon_config.get(CONF_ENTITY_ID))
@@ -874,6 +1079,11 @@ async def to_code(config):
     for key, value in entity_ids.items():
         cg.add(cg.RawExpression(f"auto {value} = {nspanel.create_entity(key)}"))
 
+    # Setup all multi-entity subscribers now that entities are created
+    global multi_entity_subscribers
+    for subscriber_name in multi_entity_subscribers:
+        cg.add(cg.RawStatement(f"{subscriber_name}->setup(&id(nspanel));"))
+
     # Note: button_left and button_right are now handled directly in screensaver card configuration
     # They are used as default values for status_icon_left/right if not specified on the screensaver card
 
@@ -959,34 +1169,71 @@ async def to_code(config):
 
         # Navigation icons - skip for screensaver types
         if card_config[CONF_CARD_TYPE] not in [CARD_SCREEN_SAVER, CARD_SCREEN_SAVER2]:
+            # Check if custom navItems are provided
+            has_custom_nav_left = CONF_CARD_NAV_LEFT in card_config
+            has_custom_nav_right = CONF_CARD_NAV_RIGHT in card_config
+
             if card_config.get(CONF_CARD_HIDDEN, False) == True:
                 cg.add(card_class.set_hidden(True))
-                home_uuid = screensaver_uuid
-                if screensaver_uuid is None:
-                    home_uuid = visible_card_uuids[0] if visible_card_count > 0 else None
-                if home_uuid != None:
-                    navleft_variable = card_variable + "_navhome"
-                    navleft_statement = cg.RawStatement(f'new {NavigationItem}(\"{get_new_uuid()}\", \"{home_uuid}\", {navhome_icon_value})')
+                # For hidden cards, use custom nav or default to home
+                if has_custom_nav_left:
+                    navleft_variable = card_variable + "_navleft"
+                    navleft_statement = gen_nav_item(card_config[CONF_CARD_NAV_LEFT], "", get_icon_hex('home'))
                     cg.add(cg.RawExpression(
                         f"auto {navleft_variable} = "
                         f"{unique_ptr.template(NavigationItem)}({navleft_statement})"))
                     cg.add(card_class.set_nav_left(cg.global_ns.class_(navleft_variable)))
+                else:
+                    home_uuid = screensaver_uuid
+                    if screensaver_uuid is None:
+                        home_uuid = visible_card_uuids[0] if visible_card_count > 0 else None
+                    if home_uuid != None:
+                        navleft_variable = card_variable + "_navhome"
+                        navleft_statement = gen_nav_item(None, home_uuid, get_icon_hex('home'))
+                        cg.add(cg.RawExpression(
+                            f"auto {navleft_variable} = "
+                            f"{unique_ptr.template(NavigationItem)}({navleft_statement})"))
+                        cg.add(card_class.set_nav_left(cg.global_ns.class_(navleft_variable)))
+
+                if has_custom_nav_right:
+                    navright_variable = card_variable + "_navright"
+                    navright_statement = gen_nav_item(card_config[CONF_CARD_NAV_RIGHT], "", get_icon_hex('home'))
+                    cg.add(cg.RawExpression(
+                        f"auto {navright_variable} = "
+                        f"{unique_ptr.template(NavigationItem)}({navright_statement})"))
+                    cg.add(card_class.set_nav_right(cg.global_ns.class_(navright_variable)))
             else:
                 visible_index += 1
-                navleft_variable = card_variable + "_navleft"
-                navleft_statement = cg.RawStatement(f'new {NavigationItem}(\"{get_new_uuid()}\", \"{prev_card_uuid}\", {navleft_icon_value})')
-                cg.add(cg.RawExpression(
-                    f"auto {navleft_variable} = "
-                    # todo: esphome is escaping the icon value (e.g. u8"\uE598") due to cpp_string_escape, so having to build a raw statement instead.
-                    # f"{unique_ptr.template(NavigationItem).__call__(NavigationItem.new(get_new_uuid(), prev_card_uuid, navleft_icon_value))}"))
-                    f"{unique_ptr.template(NavigationItem)}({navleft_statement})"))
-                cg.add(card_class.set_nav_left(cg.global_ns.class_(navleft_variable)))
-                navright_variable = card_variable + "_navright"
-                navright_statement = cg.RawStatement(f'new {NavigationItem}(\"{get_new_uuid()}\", \"{next_card_uuid}\", {navright_icon_value})')
-                cg.add(cg.RawExpression(
-                    f"auto {navright_variable} = "
-                    f"{unique_ptr.template(NavigationItem)}({navright_statement})"))
-                cg.add(card_class.set_nav_right(cg.global_ns.class_(navright_variable)))
+                # For visible cards, use custom nav or default to prev/next
+                if has_custom_nav_left:
+                    navleft_variable = card_variable + "_navleft"
+                    navleft_statement = gen_nav_item(card_config[CONF_CARD_NAV_LEFT], "", get_icon_hex('arrow-left'))
+                    cg.add(cg.RawExpression(
+                        f"auto {navleft_variable} = "
+                        f"{unique_ptr.template(NavigationItem)}({navleft_statement})"))
+                    cg.add(card_class.set_nav_left(cg.global_ns.class_(navleft_variable)))
+                else:
+                    navleft_variable = card_variable + "_navleft"
+                    navleft_statement = gen_nav_item(None, prev_card_uuid, get_icon_hex('arrow-left'))
+                    cg.add(cg.RawExpression(
+                        f"auto {navleft_variable} = "
+                        f"{unique_ptr.template(NavigationItem)}({navleft_statement})"))
+                    cg.add(card_class.set_nav_left(cg.global_ns.class_(navleft_variable)))
+
+                if has_custom_nav_right:
+                    navright_variable = card_variable + "_navright"
+                    navright_statement = gen_nav_item(card_config[CONF_CARD_NAV_RIGHT], "", get_icon_hex('arrow-right'))
+                    cg.add(cg.RawExpression(
+                        f"auto {navright_variable} = "
+                        f"{unique_ptr.template(NavigationItem)}({navright_statement})"))
+                    cg.add(card_class.set_nav_right(cg.global_ns.class_(navright_variable)))
+                else:
+                    navright_variable = card_variable + "_navright"
+                    navright_statement = gen_nav_item(None, next_card_uuid, get_icon_hex('arrow-right'))
+                    cg.add(cg.RawExpression(
+                        f"auto {navright_variable} = "
+                        f"{unique_ptr.template(NavigationItem)}({navright_statement})"))
+                    cg.add(card_class.set_nav_right(cg.global_ns.class_(navright_variable)))
 
         # todo: create qr page specific function
         if card_config[CONF_CARD_TYPE] == CARD_QR:
@@ -1056,27 +1303,33 @@ async def to_code(config):
         # Handle entity processing for all card types
         if card_config[CONF_CARD_TYPE] == CARD_SCREEN_SAVER2:
             # Handle screensaver2's separate entity lists
+            # All three entity types use 6-field format: type~intName~icon~color~displayName~value
+            # Difference is which fields the HMI reads:
+            # - Column: reads icon(+2), color(+3), value(+5) - displayName is ignored
+            # - Bottom: reads icon(+2), color(+3), name(+4), value(+5) - all fields used
+            # - Under clock: reads intName(+1), icon(+2), color(+3) - name/value ignored
+
             # Process entities_column
             if CONF_SCREENSAVER2_ENTITIES_COLUMN in card_config:
                 gen_card_entities(
                     card_config[CONF_SCREENSAVER2_ENTITIES_COLUMN],
                     page_info[2],
                     card_class,
-                    page_info[3])
+                    ScreensaverEntityItem)
             # Process entities_bottom
             if CONF_SCREENSAVER2_ENTITIES_BOTTOM in card_config:
                 gen_card_entities(
                     card_config[CONF_SCREENSAVER2_ENTITIES_BOTTOM],
                     page_info[2],
                     card_class,
-                    page_info[3])
+                    ScreensaverEntityItem)
             # Process entities_under_clock
             if CONF_SCREENSAVER2_ENTITIES_UNDER_CLOCK in card_config:
                 gen_card_entities(
                     card_config[CONF_SCREENSAVER2_ENTITIES_UNDER_CLOCK],
                     page_info[2],
                     card_class,
-                    page_info[3])
+                    ScreensaverEntityItem)
         else:
             # Handle regular screensaver and all other card types
             gen_card_entities(

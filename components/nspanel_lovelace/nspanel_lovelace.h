@@ -190,6 +190,13 @@ public:
   bool upload_tft(const std::string &url);
 #endif
 
+  /**
+   * Get an entity by its entity_id.
+   * This is used by lambdas and MultiEntitySubscriber to access entities.
+   * Returns nullptr if the entity doesn't exist.
+   */
+  Entity* get_entity_(const std::string &entity_id);
+
 protected:
   bool restore_state_();
   bool save_state_();
@@ -221,7 +228,6 @@ protected:
     const std::string &button_type,
     const std::string &value = "", bool called_from_timeout = false);
   StatefulPageItem* get_page_item_(const std::string &uuid);
-  Entity* get_entity_(const std::string &entity_id);
 
   void render_page_(const std::string &uuid);
   void render_page_(render_page_option d);

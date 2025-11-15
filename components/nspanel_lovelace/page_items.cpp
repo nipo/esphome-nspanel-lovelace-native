@@ -159,6 +159,64 @@ std::string &WeatherItem::render_(std::string &buffer) {
 std::string WeatherItem::temperature_unit = "°C";
 
 /*
+ * =============== ScreensaverEntityItem ===============
+ */
+
+ScreensaverEntityItem::ScreensaverEntityItem(
+    const std::string &uuid, std::shared_ptr<Entity> entity) :
+    StatefulPageItem(uuid, std::move(entity)),
+    PageItem_DisplayName(this),
+    PageItem_Value(this),
+    display_name_explicit_(false) {
+  this->render_buffer_.reserve(this->get_render_buffer_reserve_());
+}
+
+ScreensaverEntityItem::ScreensaverEntityItem(
+    const std::string &uuid, std::shared_ptr<Entity> entity,
+    const std::string &display_name) :
+    StatefulPageItem(uuid, std::move(entity)),
+    PageItem_DisplayName(this, display_name),
+    PageItem_Value(this),
+    display_name_explicit_(true) {
+  this->render_buffer_.reserve(this->get_render_buffer_reserve_());
+}
+
+ScreensaverEntityItem::ScreensaverEntityItem(
+    const std::string &uuid, std::shared_ptr<Entity> entity,
+    const std::string &display_name, const std::string &value) :
+    StatefulPageItem(uuid, std::move(entity)),
+    PageItem_DisplayName(this, display_name),
+    PageItem_Value(this, value),
+    display_name_explicit_(true) {
+  this->render_buffer_.reserve(this->get_render_buffer_reserve_());
+}
+
+void ScreensaverEntityItem::accept(PageItemVisitor& visitor) { visitor.visit(*this); }
+
+void ScreensaverEntityItem::on_entity_attribute_change(ha_attr_type attr, const std::string &value) {
+  // Call parent implementation first
+  StatefulPageItem::on_entity_attribute_change(attr, value);
+
+  // If display_name was not explicitly set, use friendly_name from entity
+  if (!this->display_name_explicit_ && attr == ha_attr_type::friendly_name) {
+    this->set_display_name(value);
+  }
+}
+
+std::string &ScreensaverEntityItem::render_(std::string &buffer) {
+  // output: type~internalName~icon~iconColor~displayName~value
+  StatefulPageItem::render_(buffer);
+  PageItem_DisplayName::render_(buffer).append(1, SEPARATOR);
+  return PageItem_Value::render_(buffer);
+}
+
+uint16_t ScreensaverEntityItem::get_render_buffer_reserve_() const {
+  // try to guess the required size of the buffer to reduce heap fragmentation
+  return StatefulPageItem::get_render_buffer_reserve_() +
+      this->display_name_.length() + this->value_.length() + 2;
+}
+
+/*
  * =============== AlarmButtonItem ===============
  */
 

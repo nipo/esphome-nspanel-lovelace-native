@@ -48,7 +48,7 @@ protected:
  * =============== CardItem ===============
  */
 
-class CardItem : 
+class CardItem :
     public StatefulPageItem,
     public PageItem_DisplayName {
 public:
@@ -59,7 +59,13 @@ public:
 
   void accept(PageItemVisitor& visitor) override;
 
+  // Override to handle friendly_name attribute for auto-naming
+  void on_entity_attribute_change(ha_attr_type attr, const std::string &value) override;
+
 protected:
+  // Track whether display_name was explicitly set (to avoid overwriting user-specified names)
+  bool display_name_explicit_ = false;
+
   // output: type~internalName~icon~iconColor~displayName~
   std::string &render_(std::string &buffer) override;
   uint16_t get_render_buffer_reserve_() const override;
