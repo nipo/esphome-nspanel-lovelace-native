@@ -235,7 +235,7 @@ nspanel_lovelace:
 
     # Home card
     home:
-      type: cardEntities
+      type: entities
       title: "Home"
       entities:
         - entity_id: light.living_room

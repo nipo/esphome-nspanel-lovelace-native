@@ -54,7 +54,7 @@ All card types support these options:
 ```yaml
 cards:
   card_id:                       # Unique card identifier
-    type: cardEntities           # Card type (required)
+    type: entities           # Card type (required)
     title: "My Card"             # Display title
     hidden: false                # Hide from navigation (default: false)
 
@@ -217,14 +217,14 @@ cards:
         color: red
 ```
 
-### Entity Card (`cardEntities`)
+### Entity Card (`entities`)
 
 Display a list of entities with controls.
 
 ```yaml
 cards:
   home:
-    type: cardEntities
+    type: entities
     title: "Home Control"
 
     # EU/US-L: 1-4 entities, US-P: 1-6 entities
@@ -239,14 +239,14 @@ cards:
         name: "Coffee Maker"
 ```
 
-### Grid Card (`cardGrid`)
+### Grid Card (`grid`)
 
 Grid layout for entities.
 
 ```yaml
 cards:
   grid:
-    type: cardGrid
+    type: grid
     title: "Quick Access"
 
     # 1-6 entities
@@ -260,14 +260,14 @@ cards:
         icon: movie
 ```
 
-### Grid Card 2 (`cardGrid2`)
+### Grid Card 2 (`grid2`)
 
 Alternative grid with more slots.
 
 ```yaml
 cards:
   grid2:
-    type: cardGrid2
+    type: grid2
     title: "All Lights"
 
     # 1-8 entities
@@ -277,14 +277,14 @@ cards:
         icon: lightbulb
 ```
 
-### QR Code Card (`cardQR`)
+### QR Code Card (`qr`)
 
 Display QR codes with optional labels.
 
 ```yaml
 cards:
   wifi_qr:
-    type: cardQR
+    type: qr
     title: "WiFi QR Code"
 
     # Static text
@@ -300,14 +300,14 @@ cards:
         name: "Network"
 ```
 
-### Alarm Card (`cardAlarm`)
+### Alarm Card (`alarm`)
 
 Alarm control panel.
 
 ```yaml
 cards:
   alarm:
-    type: cardAlarm
+    type: alarm
     title: "Security"
     entity_id: alarm_control_panel.home  # Alarm entity (required)
 
@@ -323,26 +323,26 @@ cards:
 
 **Available modes**: `arm_home`, `arm_away`, `arm_night`, `arm_vacation`, `arm_custom_bypass`
 
-### Thermostat Card (`cardThermo`)
+### Thermostat Card (`thermo`)
 
 Climate/HVAC control.
 
 ```yaml
 cards:
   climate:
-    type: cardThermo
+    type: thermo
     title: "Thermostat"
     entity_id: climate.living_room  # Climate entity (required)
 ```
 
-### Media Card (`cardMedia`)
+### Media Card (`media`)
 
 Media player controls.
 
 ```yaml
 cards:
   media:
-    type: cardMedia
+    type: media
     title: "Music"
     entity_id: media_player.living_room  # Media player entity (required)
 
@@ -455,12 +455,12 @@ See [strftime documentation](https://esphome.io/components/time/#strftime) for a
 
 | Card Type | Min Entities | Max Entities | Notes |
 |-----------|--------------|--------------|-------|
-| cardEntities (EU/US-L) | 1 | 4 | Standard models |
-| cardEntities (US-P) | 1 | 6 | Portrait model |
-| cardGrid | 1 | 6 | All models |
-| cardGrid2 | 1 | 8 | All models |
-| cardQR | 0 | 2 | Labels only |
-| cardMedia | 0 | 8 | Includes main entity |
+| entities (EU/US-L) | 1 | 4 | Standard models |
+| entities (US-P) | 1 | 6 | Portrait model |
+| grid | 1 | 6 | All models |
+| grid2 | 1 | 8 | All models |
+| qr | 0 | 2 | Labels only |
+| media | 0 | 8 | Includes main entity |
 | screensaver | 0 | 2 | Status icons |
 | screensaver2 column | 0 | 4 | Column section |
 | screensaver2 bottom | 0 | 6 | Bottom row |

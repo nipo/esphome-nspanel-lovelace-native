@@ -18,13 +18,13 @@ namespace nspanel_lovelace {
 class GridCard : public Card {
 public:
   GridCard(const std::string &uuid) :
-      Card(page_type::cardGrid, uuid) {}
+      Card(page_type::grid, uuid) {}
   GridCard(const std::string &uuid, const std::string &title) :
-      Card(page_type::cardGrid, uuid, title) {}
+      Card(page_type::grid, uuid, title) {}
   GridCard(
-      const std::string &uuid, const std::string &title, 
+      const std::string &uuid, const std::string &title,
       const uint16_t sleep_timeout) :
-      Card(page_type::cardGrid, uuid, title, sleep_timeout) {}
+      Card(page_type::grid, uuid, title, sleep_timeout) {}
   // virtual ~GridCard() {}
 
   void accept(PageVisitor& visitor) override;
@@ -37,11 +37,11 @@ public:
 class EntitiesCard : public Card {
 public:
   EntitiesCard(const std::string &uuid) :
-      Card(page_type::cardEntities, uuid) {}
+      Card(page_type::entities, uuid) {}
   EntitiesCard(const std::string &uuid, const std::string &title) :
-      Card(page_type::cardEntities, uuid, title) {}
+      Card(page_type::entities, uuid, title) {}
   EntitiesCard(const std::string &uuid, const std::string &title, const uint16_t sleep_timeout) :
-      Card(page_type::cardEntities, uuid, title, sleep_timeout) {}
+      Card(page_type::entities, uuid, title, sleep_timeout) {}
   // virtual ~EntitiesCard() {}
 
   void accept(PageVisitor& visitor) override;
@@ -54,13 +54,13 @@ public:
 class QRCard : public Card {
 public:
   QRCard(const std::string &uuid) :
-      Card(page_type::cardQR, uuid) {}
+      Card(page_type::qr, uuid) {}
   QRCard(const std::string &uuid, const std::string &title) :
-      Card(page_type::cardQR, uuid, title) {}
+      Card(page_type::qr, uuid, title) {}
   QRCard(
-      const std::string &uuid, const std::string &title, 
+      const std::string &uuid, const std::string &title,
       const uint16_t sleep_timeout) :
-      Card(page_type::cardQR, uuid, title, sleep_timeout) {}
+      Card(page_type::qr, uuid, title, sleep_timeout) {}
   // virtual ~QRCard() {}
 
   void accept(PageVisitor& visitor) override;

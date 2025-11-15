@@ -118,7 +118,7 @@ nspanel_lovelace:
 
     # Home Control Page
     home:
-      type: cardEntities
+      type: entities
       title: "Home"
       nav_left:
         entity_id: navigate.screensaver
@@ -209,7 +209,7 @@ nspanel_lovelace:
 
     # Climate Control Page
     climate:
-      type: cardThermo
+      type: thermo
       title: "Climate"
       entity_id: climate.living_room
       nav_left:
@@ -219,7 +219,7 @@ nspanel_lovelace:
 
     # Lights Grid
     lights:
-      type: cardGrid2
+      type: grid2
       title: "Lights"
       nav_left:
         entity_id: navigate.climate
@@ -285,7 +285,7 @@ nspanel_lovelace:
 
     # Scenes Grid
     scenes:
-      type: cardGrid
+      type: grid
       title: "Scenes"
       nav_left:
         entity_id: navigate.lights
@@ -325,7 +325,7 @@ nspanel_lovelace:
 
     # Media Player
     media:
-      type: cardMedia
+      type: media
       title: "Music"
       entity_id: media_player.living_room
       nav_left:
@@ -356,7 +356,7 @@ Advanced climate control with outdoor temperature awareness.
 ```yaml
 cards:
   climate_smart:
-    type: cardEntities
+    type: entities
     title: "Smart Climate"
 
     entities:
@@ -425,7 +425,7 @@ Track power consumption with visual feedback.
 ```yaml
 cards:
   energy:
-    type: cardEntities
+    type: entities
     title: "Energy"
 
     entities:
@@ -505,7 +505,7 @@ Comprehensive home security monitoring.
 ```yaml
 cards:
   security:
-    type: cardEntities
+    type: entities
     title: "Security"
 
     entities:
@@ -604,7 +604,7 @@ Show guest WiFi credentials with QR code.
 ```yaml
 cards:
   guest_wifi:
-    type: cardQR
+    type: qr
     title: "Guest WiFi"
     text: "WIFI:T:WPA;S:MyHome_Guest;P:WelcomeGuest2024!;;"
 
@@ -661,7 +661,7 @@ cards:
         icon: shield_home
 
   vacation_status:
-    type: cardEntities
+    type: entities
     title: "Status"
 
     entities:
@@ -690,7 +690,7 @@ cards:
 ```yaml
 cards:
   audio:
-    type: cardMedia
+    type: media
     title: "Whole Home Audio"
     entity_id: media_player.group_all
 

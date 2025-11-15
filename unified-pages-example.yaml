@@ -51,7 +51,7 @@ nspanel_lovelace:
         icon: window-shutter
 
     # Regular cards
-    - type: cardGrid
+    - type: grid
       id: living_room
       title: Living Room
       entities:
@@ -64,7 +64,7 @@ nspanel_lovelace:
         - entity_id: scene.living_room_movie
           name: Movie Scene
 
-    - type: cardEntities
+    - type: entities
       id: bedroom
       title: Bedroom
       entities:
@@ -86,7 +86,7 @@ nspanel_lovelace:
       status_icon_right:
         entity_id: sensor.bedroom_temperature
 
-    - type: cardGrid
+    - type: grid
       id: kitchen
       title: Kitchen
       entities:

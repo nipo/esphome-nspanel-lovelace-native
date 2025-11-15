@@ -704,6 +704,8 @@ void NSPanelLovelace::render_item_update_(Page *page) {
     if (this->screensaver_->should_render_status_update()) {
       this->screensaver_->render_status_update(this->command_buffer_);
       this->send_buffered_command_();
+      // Update timestamp after successful render for throttling
+      this->screensaver_last_rendered_ = millis();
     }
   }
 }
@@ -768,7 +770,7 @@ bool NSPanelLovelace::render_popup_page_update_(const std::string &internal_id) 
       return false;
     }
     bool rendered = false;
-    if (page->is_type(page_type::cardThermo)) {
+    if (page->is_type(page_type::thermo)) {
       if (entity->is_type(entity_type::climate)) {
         this->render_climate_detail_update_(entity);
         rendered = true;
@@ -1732,7 +1734,8 @@ void NSPanelLovelace::process_button_press_(
   if (button_type.empty()) return;
 
   // Screen tapped when on the screensaver, show the default card or use the first card in the config.
-  if (internal_id == to_string(page_type::screensaver) && button_type == button_type::bExit) {
+  if ((internal_id == to_string(page_type::screensaver) || internal_id == to_string(page_type::screensaver2))
+      && button_type == button_type::bExit) {
     // todo: make a note of last used card
     //
     // config.get("screensaver.defaultCard")
@@ -1748,6 +1751,7 @@ void NSPanelLovelace::process_button_press_(
       if (this->screensaver_ != nullptr) {
         Screensaver* ss = static_cast<Screensaver*>(this->screensaver_);
         const std::string& wake_target = ss->get_wake_target();
+        ESP_LOGD(TAG, "Moving: %s", wake_target.c_str());
         if (!wake_target.empty()) {
           this->render_page_(wake_target);
           return;
@@ -2183,7 +2187,7 @@ void NSPanelLovelace::process_button_press_(
   // unlock card
   else if (button_type == button_type::cardUnlockUnlock) {
     auto page = this->page_mgr_.current_page();
-    if (!page || !page->is_type(page_type::cardUnlock)) return;
+    if (!page || !page->is_type(page_type::unlock)) return;
     // todo
   }
   // select & input_select
@@ -2335,7 +2339,10 @@ void NSPanelLovelace::call_ha_service_(
 void NSPanelLovelace::on_entity_state_update_(std::string entity_id, std::string state) {
   this->on_entity_attribute_update_(entity_id, to_string(ha_attr_type::state), state);
 }
-void NSPanelLovelace::on_entity_attribute_update_(std::string entity_id, std::string attr, std::string attr_value) {
+void NSPanelLovelace::on_entity_attribute_update_(std::string
+  entity_id, std::string attr, std::string attr_value) {
+  const int no_spam_timeout_ms = 300;
+  
   auto entity = this->get_entity_(entity_id);
   if (entity == nullptr) return;
   auto ha_attr = to_ha_attr(attr);
@@ -2363,10 +2370,30 @@ void NSPanelLovelace::on_entity_attribute_update_(std::string entity_id, std::st
     auto page = this->page_mgr_.current_page();
     if (!page) return;
 
-    if (this->screensaver_ != nullptr && 
-        page->is_type(page_type::screensaver)) {
-      force_current_page_update_ = 
-        this->screensaver_->should_render_status_update(entity_id);
+    // Handle screensaver/screensaver2 status updates with additional throttling
+    if (this->screensaver_ != nullptr &&
+        (page->is_type(page_type::screensaver) || page->is_type(page_type::screensaver2))) {
+      if (this->screensaver_->should_render_status_update(entity_id)) {
+        // Throttle screensaver status updates to prevent HMI buffer overflow
+        // Only render if at least no_spam_timeout_ms have passed since last screensaver render
+        unsigned long now = millis();
+        if (now - this->screensaver_last_rendered_ >= no_spam_timeout_ms) {
+          force_current_page_update_ = true;
+          this->screensaver_last_rendered_ = now;
+        } else {
+          // Don't schedule if already pending - let the existing timeout handle it
+          // This prevents creating multiple timeouts that keep rescheduling
+          if (!this->screensaver_throttle_pending_) {
+            this->screensaver_throttle_pending_ = true;
+            // Schedule a delayed update for no_spam_timeout_ms from last render
+            unsigned long delay = no_spam_timeout_ms - (now - this->screensaver_last_rendered_);
+            this->set_timeout("screensaver_throttle", delay, [this]() {
+              this->screensaver_throttle_pending_ = false;
+              force_current_page_update_ = true;
+            });
+          }
+        }
+      }
       return;
     }
 
@@ -2386,17 +2413,17 @@ void NSPanelLovelace::on_entity_attribute_update_(std::string entity_id, std::st
     // Thermo cards don't have items to check, only a single thermo entity
     // render updates when climate entitites are updated
     if (entity_type == entity_type::climate &&
-        page->is_type(page_type::cardThermo)) {
+        page->is_type(page_type::thermo)) {
       force_current_page_update_ = true;
       return;
     }
     else if (entity_type == entity_type::media_player &&
-        page->is_type(page_type::cardMedia)) {
+        page->is_type(page_type::media)) {
       force_current_page_update_ = true;
       return;
     }
     else if (entity_type == entity_type::alarm_control_panel &&
-        page->is_type(page_type::cardAlarm)) {
+        page->is_type(page_type::alarm)) {
       force_current_page_update_ = true;
       return;
     }

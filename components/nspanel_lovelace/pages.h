@@ -27,12 +27,26 @@ public:
   void set_wake_target(const std::string &target_uuid) { this->wake_target_uuid_ = target_uuid; }
   const std::string &get_wake_target() const { return this->wake_target_uuid_; }
   bool should_render_status_update(const std::string &entity_id = "") {
+    // Check left/right icons (global button status icons)
     if (this->left_icon && (entity_id.empty() ||
         this->left_icon->get_entity_id() == entity_id)) {
       return true;
     }
     if (this->right_icon && (entity_id.empty() ||
         this->right_icon->get_entity_id() == entity_id)) {
+      return true;
+    }
+    // Check all items in the screensaver (for screensaver2 entities_bottom, entities_column, etc.)
+    if (!entity_id.empty()) {
+      for (auto &item : this->items_) {
+        auto stateful_item = page_item_cast<StatefulPageItem>(item.get());
+        if (stateful_item && stateful_item->get_entity_id() == entity_id) {
+          return true;
+        }
+      }
+    }
+    // If no entity_id specified, return true if we have any icons or items
+    if (entity_id.empty() && !this->items_.empty()) {
       return true;
     }
     return false;

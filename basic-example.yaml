@@ -31,7 +31,7 @@ nspanel_lovelace:
   screensaver:
     time_id: homeassistant_time
   cards:
-    - type: cardGrid
+    - type: grid
       id: front_room
       title: Front Room
       entities:

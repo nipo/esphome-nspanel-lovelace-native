@@ -54,7 +54,7 @@ std::string &QRCard::render(std::string &buffer) {
 
 AlarmCard::AlarmCard(
   const std::string &uuid, const std::shared_ptr<Entity> &alarm_entity) :
-    Card(page_type::cardAlarm, uuid),
+    Card(page_type::alarm, uuid),
     alarm_entity_(alarm_entity),
     show_keypad_(true), status_icon_flashing_(false) {
   alarm_entity_->add_subscriber(this);
@@ -69,7 +69,7 @@ AlarmCard::AlarmCard(
 AlarmCard::AlarmCard(
   const std::string &uuid, const std::shared_ptr<Entity> &alarm_entity,
   const std::string &title) :
-    Card(page_type::cardAlarm, uuid, title),
+    Card(page_type::alarm, uuid, title),
     alarm_entity_(alarm_entity),
     show_keypad_(true),status_icon_flashing_(false) {
   alarm_entity_->add_subscriber(this);
@@ -84,7 +84,7 @@ AlarmCard::AlarmCard(
 AlarmCard::AlarmCard(
     const std::string &uuid, const std::shared_ptr<Entity> &alarm_entity,
     const std::string &title, const uint16_t sleep_timeout) :
-    Card(page_type::cardAlarm, uuid, title, sleep_timeout),
+    Card(page_type::alarm, uuid, title, sleep_timeout),
     alarm_entity_(alarm_entity),
     show_keypad_(true),status_icon_flashing_(false) {
   alarm_entity_->add_subscriber(this);
@@ -212,7 +212,7 @@ std::string &AlarmCard::render(std::string &buffer) {
 
 ThermoCard::ThermoCard(const std::string &uuid,
     const std::shared_ptr<Entity> &thermo_entity) :
-    Card(page_type::cardThermo, uuid),
+    Card(page_type::thermo, uuid),
     thermo_entity_(thermo_entity) {
   this->configure_temperature_unit();
   thermo_entity->add_subscriber(this);
@@ -221,7 +221,7 @@ ThermoCard::ThermoCard(const std::string &uuid,
 ThermoCard::ThermoCard(const std::string &uuid,
     const std::shared_ptr<Entity> &thermo_entity,
     const std::string &title) :
-    Card(page_type::cardThermo, uuid, title),
+    Card(page_type::thermo, uuid, title),
     thermo_entity_(thermo_entity) {
   this->configure_temperature_unit();
   thermo_entity->add_subscriber(this);
@@ -231,7 +231,7 @@ ThermoCard::ThermoCard(
     const std::string &uuid,
     const std::shared_ptr<Entity> &thermo_entity,
     const std::string &title, const uint16_t sleep_timeout) :
-    Card(page_type::cardThermo, uuid, title, sleep_timeout),
+    Card(page_type::thermo, uuid, title, sleep_timeout),
     thermo_entity_(thermo_entity) {
   this->configure_temperature_unit();
   thermo_entity->add_subscriber(this);
@@ -378,7 +378,7 @@ std::string &ThermoCard::render(std::string &buffer) {
 
 MediaCard::MediaCard(const std::string &uuid,
     const std::shared_ptr<Entity> &media_entity) :
-    Card(page_type::cardMedia, uuid),
+    Card(page_type::media, uuid),
     media_entity_(media_entity) {
   media_entity->add_subscriber(this);
 }
@@ -386,7 +386,7 @@ MediaCard::MediaCard(const std::string &uuid,
 MediaCard::MediaCard(const std::string &uuid,
     const std::shared_ptr<Entity> &media_entity,
     const std::string &title) :
-    Card(page_type::cardMedia, uuid, title),
+    Card(page_type::media, uuid, title),
     media_entity_(media_entity) {
   media_entity->add_subscriber(this);
 }
@@ -394,7 +394,7 @@ MediaCard::MediaCard(const std::string &uuid,
 MediaCard::MediaCard(const std::string &uuid,
     const std::shared_ptr<Entity> &media_entity,
     const std::string &title, const uint16_t sleep_timeout) :
-    Card(page_type::cardMedia, uuid, title, sleep_timeout),
+    Card(page_type::media, uuid, title, sleep_timeout),
     media_entity_(media_entity) {
   media_entity->add_subscriber(this);
 }

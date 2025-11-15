@@ -229,7 +229,7 @@ cards:
 
 ---
 
-## Entity Card (`cardEntities`)
+## Entity Card (`entities`)
 
 Display a list of entities with touch controls. Tapping an entity opens a detail popup for control.
 
@@ -238,7 +238,7 @@ Display a list of entities with touch controls. Tapping an entity opens a detail
 ```yaml
 cards:
   home:
-    type: cardEntities
+    type: entities
     title: "Home Control"
 
     # Navigation buttons
@@ -292,7 +292,7 @@ When an entity is tapped, a detail popup appears based on entity type:
 ```yaml
 cards:
   living_room:
-    type: cardEntities
+    type: entities
     title: "Living Room"
 
     entities:
@@ -335,7 +335,7 @@ cards:
 
 ---
 
-## Grid Card (`cardGrid`)
+## Grid Card (`grid`)
 
 Display entities in a grid layout for quick access. Best for switches, scenes, and simple controls.
 
@@ -344,7 +344,7 @@ Display entities in a grid layout for quick access. Best for switches, scenes, a
 ```yaml
 cards:
   scenes:
-    type: cardGrid
+    type: grid
     title: "Scenes"
 
     # 1-6 entities
@@ -391,7 +391,7 @@ cards:
 ```yaml
 cards:
   switches:
-    type: cardGrid
+    type: grid
     title: "Quick Switches"
 
     entities:
@@ -426,7 +426,7 @@ cards:
 
 ---
 
-## Grid Card 2 (`cardGrid2`)
+## Grid Card 2 (`grid2`)
 
 Extended grid layout with 8 slots instead of 6.
 
@@ -435,7 +435,7 @@ Extended grid layout with 8 slots instead of 6.
 ```yaml
 cards:
   all_lights:
-    type: cardGrid2
+    type: grid2
     title: "All Lights"
 
     # 1-8 entities
@@ -475,7 +475,7 @@ cards:
 
 ---
 
-## QR Code Card (`cardQR`)
+## QR Code Card (`qr`)
 
 Display QR codes for WiFi credentials, URLs, or dynamic content.
 
@@ -484,7 +484,7 @@ Display QR codes for WiFi credentials, URLs, or dynamic content.
 ```yaml
 cards:
   wifi_qr:
-    type: cardQR
+    type: qr
     title: "Guest WiFi"
 
     # Static QR content
@@ -523,7 +523,7 @@ Use lambdas for dynamic QR content:
 ```yaml
 cards:
   device_qr:
-    type: cardQR
+    type: qr
     title: "Device Info"
 
     # Dynamic QR content
@@ -541,7 +541,7 @@ cards:
 ```yaml
 cards:
   guest_wifi:
-    type: cardQR
+    type: qr
     title: "Guest WiFi"
     text: "WIFI:T:WPA;S:MyHomeGuest;P:Welcome2024!;;"
 
@@ -553,7 +553,7 @@ cards:
 
 ---
 
-## Alarm Card (`cardAlarm`)
+## Alarm Card (`alarm`)
 
 Alarm control panel for security systems.
 
@@ -562,7 +562,7 @@ Alarm control panel for security systems.
 ```yaml
 cards:
   alarm:
-    type: cardAlarm
+    type: alarm
     title: "Security System"
     entity_id: alarm_control_panel.home  # Required
 
@@ -609,7 +609,7 @@ Maximum 4 modes can be displayed simultaneously.
 ```yaml
 cards:
   security:
-    type: cardAlarm
+    type: alarm
     title: "Home Security"
     entity_id: alarm_control_panel.house
 
@@ -621,7 +621,7 @@ cards:
 
 ---
 
-## Thermostat Card (`cardThermo`)
+## Thermostat Card (`thermo`)
 
 Climate/HVAC control with temperature adjustment and mode selection.
 
@@ -630,7 +630,7 @@ Climate/HVAC control with temperature adjustment and mode selection.
 ```yaml
 cards:
   climate:
-    type: cardThermo
+    type: thermo
     title: "Climate Control"
     entity_id: climate.living_room  # Required
 ```
@@ -650,19 +650,19 @@ The thermostat card automatically displays controls based on the climate entity'
 ```yaml
 cards:
   living_climate:
-    type: cardThermo
+    type: thermo
     title: "Living Room"
     entity_id: climate.living_room
 
   bedroom_climate:
-    type: cardThermo
+    type: thermo
     title: "Bedroom"
     entity_id: climate.bedroom
 ```
 
 ---
 
-## Media Card (`cardMedia`)
+## Media Card (`media`)
 
 Media player controls with playback, volume, and source selection.
 
@@ -671,7 +671,7 @@ Media player controls with playback, volume, and source selection.
 ```yaml
 cards:
   music:
-    type: cardMedia
+    type: media
     title: "Music"
     entity_id: media_player.living_room  # Required (primary player)
 
@@ -700,7 +700,7 @@ cards:
 ```yaml
 cards:
   audio:
-    type: cardMedia
+    type: media
     title: "Home Audio"
     entity_id: media_player.sonos_living_room
 
@@ -733,7 +733,7 @@ Navigate through cards in order:
 ```yaml
 cards:
   home:
-    type: cardEntities
+    type: entities
     title: "Home"
     nav_left:
       entity_id: navigate.prev
@@ -741,7 +741,7 @@ cards:
       entity_id: navigate.next
 
   lights:
-    type: cardGrid
+    type: grid
     title: "Lights"
     nav_left:
       entity_id: navigate.prev
@@ -749,7 +749,7 @@ cards:
       entity_id: navigate.next
 
   climate:
-    type: cardThermo
+    type: thermo
     title: "Climate"
     entity_id: climate.living_room
     nav_left:
@@ -765,7 +765,7 @@ Navigate to specific cards:
 ```yaml
 cards:
   home:
-    type: cardEntities
+    type: entities
     title: "Home"
     nav_left:
       entity_id: navigate.screensaver
@@ -773,7 +773,7 @@ cards:
       entity_id: navigate.settings
 
   settings:
-    type: cardGrid
+    type: grid
     title: "Settings"
     nav_left:
       entity_id: navigate.home

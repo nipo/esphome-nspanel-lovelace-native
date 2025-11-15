@@ -78,7 +78,7 @@ nspanel_lovelace:
     #     value: robot-outline
     #     color: 200
   cards:
-    - type: cardGrid
+    - type: grid
       id: front_room
       title: Front Room
       sleep_timeout: 10
@@ -93,7 +93,7 @@ nspanel_lovelace:
         - entity_id: scene.front_room_all_default
           name: Default
 
-    - type: cardGrid
+    - type: grid
       sleep_timeout: 10
       title: House Lights
       entities:
@@ -106,7 +106,7 @@ nspanel_lovelace:
         - entity_id: switch.garden_lights
           name: Garden
 
-    - type: cardEntities
+    - type: entities
       sleep_timeout: 30
       title: House Info
       entities:
@@ -117,7 +117,7 @@ nspanel_lovelace:
         - entity_id: navigate.front_room
           name: Front Room Nav
 
-    - type: cardQR
+    - type: qr
       sleep_timeout: 30
       title: Guest WiFi
       qr_text: !secret qrcard_text
@@ -129,12 +129,12 @@ nspanel_lovelace:
           name: Password
           icon: key
 
-    - type: cardAlarm
+    - type: alarm
       sleep_timeout: 60
       title: Home Alarm
       alarm_entity_id: alarm_control_panel.home_alarm
 
-    - type: cardThermo
+    - type: thermo
       sleep_timeout: 60
       title: Thermo Ecobee
       thermo_entity_id: climate.ecobee

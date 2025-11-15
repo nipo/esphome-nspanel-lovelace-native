@@ -290,6 +290,8 @@ protected:
 
   std::queue<std::string> command_queue_;
   unsigned long command_last_sent_ = 0;
+  unsigned long screensaver_last_rendered_ = 0;
+  bool screensaver_throttle_pending_ = false;
 
   bool button_press_timeout_set_ = false;
   std::string button_press_uuid_;

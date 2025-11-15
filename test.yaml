@@ -59,7 +59,7 @@ nspanel_lovelace:
   ## WARNING: There is not enough RAM to support lots of cards on a basic ESP32 without PSRAM
   ##          If you have memory issues, try disabling a few unused cards and try again.
   cards:
-    - type: cardGrid
+    - type: grid
       id: lights_card
       title: Lights
       sleep_timeout: 10
@@ -76,7 +76,7 @@ nspanel_lovelace:
         - entity_id: light.living_room_rgbww_lights
           name: rgbww
 
-    - type: cardEntities
+    - type: entities
       id: extras_1_card
       title: Extras 1
       sleep_timeout: 30
@@ -89,7 +89,7 @@ nspanel_lovelace:
         - entity_id: cover.garage_door
           name: Cover (Garage)
 
-    - type: cardEntities
+    - type: entities
       id: extras_2_card
       title: Extras 2
       sleep_timeout: 30
@@ -103,7 +103,7 @@ nspanel_lovelace:
         - entity_id: navigate.qr_card
           name: QR Card
 
-    - type: cardGrid2
+    - type: grid2
       id: extras_3_card
       title: Extras 3
       entities:
@@ -116,7 +116,7 @@ nspanel_lovelace:
         - entity_id: select.speed
           name: Select Speed
 
-    - type: cardEntities
+    - type: entities
       id: extras_4_card
       title: Extras 4
       sleep_timeout: 30
@@ -130,7 +130,7 @@ nspanel_lovelace:
         - entity_id: vacuum.5_fifth_floor
           name: Vacuum 5
 
-    - type: cardEntities
+    - type: entities
       id: extras_5_card
       title: Extras 5
       sleep_timeout: 30
@@ -144,7 +144,7 @@ nspanel_lovelace:
         - entity_id: alarm_control_panel.security
           name: Alarm
 
-    - type: cardQR
+    - type: qr
       id: qr_card
       title: WiFi
       sleep_timeout: 30
@@ -158,31 +158,31 @@ nspanel_lovelace:
           name: Password
           icon: key
 
-    - type: cardAlarm
+    - type: alarm
       id: alarm_card
       sleep_timeout: 60
       title: Alarm
       alarm_entity_id: alarm_control_panel.security
 
-    - type: cardThermo
+    - type: thermo
       id: thermo_card_1
       sleep_timeout: 60
       title: Thermo Ecobee
       thermo_entity_id: climate.ecobee
 
-    - type: cardThermo
+    - type: thermo
       id: thermo_card_2
       sleep_timeout: 60
       title: Thermo HVAC
       thermo_entity_id: climate.hvac
 
-    - type: cardThermo
+    - type: thermo
       id: thermo_card_3
       sleep_timeout: 60
       title: Thermo heatpump
       thermo_entity_id: climate.heatpump
 
-    - type: cardMedia
+    - type: media
       id: media_card
       sleep_timeout: 60
       title: Media Lounge

@@ -164,13 +164,13 @@ CONF_CARD_ENTITIES_DEPENDS_ON = "depends_on"
 
 CARD_SCREEN_SAVER=CONF_SCREENSAVER
 CARD_SCREEN_SAVER2="screensaver2"
-CARD_ENTITIES="cardEntities"
-CARD_GRID="cardGrid"
-CARD_GRID2="cardGrid2"
-CARD_QR="cardQR"
-CARD_ALARM="cardAlarm"
-CARD_THERMO="cardThermo"
-CARD_MEDIA="cardMedia"
+CARD_ENTITIES="entities"
+CARD_GRID="grid"
+CARD_GRID2="grid2"
+CARD_QR="qr"
+CARD_ALARM="alarm"
+CARD_THERMO="thermo"
+CARD_MEDIA="media"
 CARD_TYPE_OPTIONS = [CARD_ENTITIES, CARD_GRID, CARD_GRID2, CARD_QR, CARD_ALARM, CARD_THERMO, CARD_MEDIA, CARD_SCREEN_SAVER, CARD_SCREEN_SAVER2]
 
 CONF_CARD_QR_TEXT = "qr_text"
@@ -689,13 +689,13 @@ PAGE_MAP = {
     # [config type] : [c++ variable name prefix], [card class], [card type], [entity class]
     CONF_SCREENSAVER: ["nspanel_screensaver", Screensaver, PageType.screensaver, StatusIconItem],
     CARD_SCREEN_SAVER2: ["nspanel_screensaver2_", Screensaver2, PageType.screensaver2, StatusIconItem],
-    CARD_ENTITIES: ["nspanel_card_", EntitiesCard, PageType.cardEntities, EntitiesCardEntityItem],
-    CARD_GRID: ["nspanel_card_", GridCard, PageType.cardGrid, GridCardEntityItem],
-    CARD_GRID2: ["nspanel_card_", GridCard, PageType.cardGrid2, GridCardEntityItem],
-    CARD_QR: ["nspanel_card_", QRCard, PageType.cardQR, EntitiesCardEntityItem],
-    CARD_ALARM: ["nspanel_card_", AlarmCard, PageType.cardAlarm, AlarmButtonItem],
-    CARD_THERMO: ["nspanel_card_", ThermoCard, PageType.cardThermo, None],
-    CARD_MEDIA: ["nspanel_card_", MediaCard, PageType.cardMedia, GridCardEntityItem],
+    CARD_ENTITIES: ["nspanel_card_", EntitiesCard, PageType.entities, EntitiesCardEntityItem],
+    CARD_GRID: ["nspanel_card_", GridCard, PageType.grid, GridCardEntityItem],
+    CARD_GRID2: ["nspanel_card_", GridCard, PageType.grid2, GridCardEntityItem],
+    CARD_QR: ["nspanel_card_", QRCard, PageType.qr, EntitiesCardEntityItem],
+    CARD_ALARM: ["nspanel_card_", AlarmCard, PageType.alarm, AlarmButtonItem],
+    CARD_THERMO: ["nspanel_card_", ThermoCard, PageType.thermo, None],
+    CARD_MEDIA: ["nspanel_card_", MediaCard, PageType.media, GridCardEntityItem],
 }
 
 def get_new_uuid(prefix: str = ""):
