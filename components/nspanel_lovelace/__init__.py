@@ -832,7 +832,7 @@ def generate_entity_lambdas(entity_config, entity_class: cg.MockObjClass, variab
         lambda_code_parts.append(f"  {{")
         lambda_code_parts.append(f"    auto x = state;")
         lambda_code_parts.append(f"    auto result = [&]() -> std::string {{ {name_lambda} }}();")
-        lambda_code_parts.append(f"    static_cast<CardItem*>(item)->set_display_name(result);")
+        lambda_code_parts.append(f"    item->set_display_name(result);")
         lambda_code_parts.append(f"  }}")
 
     # Value lambda (for ScreensaverEntityItem)

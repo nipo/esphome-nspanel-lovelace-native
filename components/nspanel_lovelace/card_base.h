@@ -62,6 +62,12 @@ public:
   // Override to handle friendly_name attribute for auto-naming
   void on_entity_attribute_change(ha_attr_type attr, const std::string &value) override;
 
+  // Override StatefulPageItem::set_display_name to delegate to PageItem_DisplayName
+  void set_display_name(const std::string &display_name) override {
+    PageItem_DisplayName::set_display_name(display_name);
+    this->display_name_explicit_ = true;  // Mark as explicitly set to prevent friendly_name override
+  }
+
 protected:
   // Track whether display_name was explicitly set (to avoid overwriting user-specified names)
   bool display_name_explicit_ = false;

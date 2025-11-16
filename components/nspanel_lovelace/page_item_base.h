@@ -208,6 +208,11 @@ public:
     this->on_state_callback_ = callback;
   }
 
+  // Virtual method for setting display name (no-op by default, override in derived classes)
+  virtual void set_display_name(const std::string &display_name) {
+    // Default: do nothing (not all StatefulPageItems have display names)
+  }
+
 protected:
   const std::shared_ptr<Entity> entity_;
   // A function which modifies the entity when the state changes
