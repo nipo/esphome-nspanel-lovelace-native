@@ -77,6 +77,37 @@ nspanel_lovelace:
     #   icon:
     #     value: robot-outline
     #     color: 200
+
+    ## Screensaver2 example - using WEATHER_ICON_MAP for automatic weather icons
+    ## Uncomment this section when using alternative_layout: true
+    # entities_column:
+    #   # Weather forecast with automatic icon mapping
+    #   - entity_id: sensor.weather_forecast_today
+    #     name: "Today"
+    #     icon: !lambda |-
+    #       Icon icon{};
+    #       if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+    #         return icon.value;
+    #       }
+    #       return icon_t::weather_sunny;  // fallback
+    #     color: !lambda |-
+    #       Icon icon{};
+    #       if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+    #         return color::rgb565(icon.color);
+    #       }
+    #       return color::yellow;  // fallback
+    #     value: !lambda |-
+    #       // Get temperature range from attributes
+    #       auto temp_min = attr(ha_attr_type::temp_min, "");
+    #       auto temp_max = attr(ha_attr_type::temp_max, "");
+    #       if (!temp_min.empty() && !temp_max.empty()) {
+    #         return temp_min + "-" + temp_max;
+    #       }
+    #       return std::string("");
+    #   # Current outdoor temperature
+    #   - entity_id: sensor.outside_temperature
+    #     name: "Outside"
+    #     icon: thermometer
   cards:
     - type: grid
       id: front_room
@@ -116,6 +147,21 @@ nspanel_lovelace:
           name: Room Temp
         - entity_id: navigate.front_room
           name: Front Room Nav
+        ## Example: Weather condition with automatic icon using WEATHER_ICON_MAP
+        # - entity_id: weather.home
+        #   name: Weather
+        #   icon: !lambda |-
+        #     Icon icon{};
+        #     if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+        #       return icon.value;
+        #     }
+        #     return icon_t::weather_sunny;
+        #   color: !lambda |-
+        #     Icon icon{};
+        #     if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+        #       return color::rgb565(icon.color);
+        #     }
+        #     return color::yellow;
 
     - type: qr
       sleep_timeout: 30
@@ -165,12 +211,6 @@ api:
       then:
         - lambda: 'id(nspanel).notify_on_screensaver(heading, message, timeout_ms);'
         - rtttl.play: 'scale_up:d=32,o=5,b=100:c,c#,d#,e,f#,g#,a#,b'
-    ## Service to send a command directly to the display (useful for testing)
-    # - service: send_command
-    #   variables:
-    #     cmd: string
-    #   then:
-    #     - lambda: 'id(nspanel).send_display_command(cmd);'
 
 ota:
   platform: esphome
