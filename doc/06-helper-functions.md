@@ -313,6 +313,180 @@ value: !lambda |-
 
 ---
 
+## Map Lookup Functions
+
+### try_get_value
+
+Look up a value in a constant map.
+
+```cpp
+template<typename T, typename K>
+bool try_get_value(const FrozenCharMap<T, K> &map, T &out, const std::string &key)
+```
+
+**Parameters:**
+- `map` - The constant map to search
+- `out` - Output variable (modified if key found)
+- `key` - Key to look up
+
+**Returns:** true if key was found, false otherwise
+
+**Example:**
+```yaml
+icon: !lambda |-
+  Icon icon{};
+  if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+    return icon.value;
+  }
+  return icon_t::weather_sunny;  // fallback
+```
+
+### WEATHER_ICON_MAP
+
+Built-in constant map for converting Home Assistant weather condition strings to icons with colors.
+
+**Type:** `FrozenCharMap<Icon, 15>`
+
+**Supported Weather Conditions:**
+
+| Condition | Icon | Color (RGB565) | Description |
+|-----------|------|----------------|-------------|
+| `sunny` | `weather_sunny` | Yellow (65504) | Clear sky, day |
+| `clear-night` | `weather_night` | Dark Blue (17535) | Clear sky, night |
+| `cloudy` | `weather_cloudy` | Gray (31728) | Overcast |
+| `partlycloudy` | `weather_partly_cloudy` | Light Blue (38066) | Partly cloudy |
+| `rainy` | `weather_rainy` | Blue (12703) | Rain |
+| `pouring` | `weather_pouring` | Dark Blue (9055) | Heavy rain |
+| `snowy` | `weather_snowy` | Cyan (48959) | Snow |
+| `snowy-rainy` | `weather_snowy_rainy` | Teal (23359) | Mixed snow/rain |
+| `windy` | `weather_windy` | Light Gray (52650) | Windy |
+| `windy-variant` | `weather_windy_variant` | Light Gray (52650) | Windy variant |
+| `fog` | `weather_fog` | Gray (44717) | Foggy |
+| `hail` | `weather_hail` | Light Blue (48991) | Hail |
+| `lightning` | `weather_lightning` | Yellow (65120) | Thunderstorm |
+| `lightning-rainy` | `weather_lightning_rainy` | Orange (64800) | Thunderstorm with rain |
+| `exceptional` | `weather_exceptional` | Orange (64000) | Exceptional weather |
+
+**Icon Structure:**
+
+The `Icon` struct contains two fields:
+- `value` - Icon character constant (from `icon_t` namespace)
+- `color` - RGB565 color value (uint16_t)
+
+**Example - Weather Entity:**
+```yaml
+entities:
+  - entity_id: weather.home
+    name: Weather
+    # Map weather condition to appropriate icon
+    icon: !lambda |-
+      Icon icon{};
+      if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+        return icon.value;
+      }
+      return icon_t::weather_sunny;  // fallback
+
+    # Use the color from the map
+    color: !lambda |-
+      Icon icon{};
+      if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+        return color::rgb565(icon.color);
+      }
+      return color::yellow;  // fallback
+```
+
+**Example - Screensaver2 Weather Forecast:**
+```yaml
+pages:
+  - type: screensaver2
+    alternative_layout: true
+    entities_column:
+      # Today's forecast
+      - entity_id: sensor.weather_forecast_today
+        name: "Today"
+        # Get condition from attributes and map to icon
+        icon: !lambda |-
+          auto condition = attr(ha_attr_type::condition, "");
+          if (!condition.empty()) {
+            Icon icon{};
+            if (try_get_value(WEATHER_ICON_MAP, icon, condition)) {
+              return icon.value;
+            }
+          }
+          return icon_t::weather_sunny;
+
+        color: !lambda |-
+          auto condition = attr(ha_attr_type::condition, "");
+          if (!condition.empty()) {
+            Icon icon{};
+            if (try_get_value(WEATHER_ICON_MAP, icon, condition)) {
+              return color::rgb565(icon.color);
+            }
+          }
+          return color::yellow;
+
+        # Show temperature range
+        value: !lambda |-
+          auto temp_min = attr(ha_attr_type::temperature_min, "");
+          auto temp_max = attr(ha_attr_type::temperature_max, "");
+
+          if (!temp_min.empty() && !temp_max.empty()) {
+            auto min_val = value_or_default(temp_min, 0.0);
+            auto max_val = value_or_default(temp_max, 0.0);
+            return std::to_string((int)min_val) + "°-" + std::to_string((int)max_val) + "°";
+          }
+
+          return std::string("N/A");
+```
+
+**Usage Notes:**
+
+1. **Case Sensitivity:** Weather conditions are case-sensitive and should match Home Assistant's standard values
+2. **Fallback Required:** Always provide a fallback icon/color in case the condition isn't in the map
+3. **Color Conversion:** Use `color::rgb565()` to convert the Icon's color field to the correct format
+4. **Attribute Access:** Weather forecasts often store the condition in the `condition` attribute, not the state
+
+**Common Pattern:**
+```yaml
+# Reusable pattern for any weather entity
+icon: !lambda |-
+  Icon icon{};
+  if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+    return icon.value;
+  }
+  return icon_t::weather_sunny;
+
+color: !lambda |-
+  Icon icon{};
+  if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+    return color::rgb565(icon.color);
+  }
+  return color::yellow;
+```
+
+**Advanced - Custom Color Override:**
+```yaml
+# Use icon from map but override color based on temperature
+icon: !lambda |-
+  Icon icon{};
+  if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+    return icon.value;
+  }
+  return icon_t::weather_sunny;
+
+color: !lambda |-
+  // Color based on current temperature instead of weather type
+  auto temp = value_or_default(attr(ha_attr_type::temperature, ""), 20.0);
+
+  if (temp > 30.0) return color::red;      // Hot
+  if (temp > 20.0) return color::orange;   // Warm
+  if (temp > 10.0) return color::yellow;   // Mild
+  if (temp > 0.0) return color::cyan;      // Cold
+  return color::blue;                       // Freezing
+```
+
+---
+
 ## Time/Date Functions
 
 ### iso8601_to_tm
