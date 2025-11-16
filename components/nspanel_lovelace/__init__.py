@@ -165,6 +165,7 @@ CONF_CARD_ENTITIES_NAME = "name"
 CONF_CARD_ENTITIES_VALUE = "value"
 CONF_CARD_ENTITIES_COLOR = "color"
 CONF_CARD_ENTITIES_DEPENDS_ON = "depends_on"
+CONF_CARD_ENTITIES_SPEED = "speed"
 
 CARD_SCREEN_SAVER=CONF_SCREENSAVER
 CARD_SCREEN_SAVER2="screensaver2"
@@ -175,7 +176,8 @@ CARD_QR="qr"
 CARD_ALARM="alarm"
 CARD_THERMO="thermo"
 CARD_MEDIA="media"
-CARD_TYPE_OPTIONS = [CARD_ENTITIES, CARD_GRID, CARD_GRID2, CARD_QR, CARD_ALARM, CARD_THERMO, CARD_MEDIA, CARD_SCREEN_SAVER, CARD_SCREEN_SAVER2]
+CARD_POWER="power"
+CARD_TYPE_OPTIONS = [CARD_ENTITIES, CARD_GRID, CARD_GRID2, CARD_QR, CARD_ALARM, CARD_THERMO, CARD_MEDIA, CARD_POWER, CARD_SCREEN_SAVER, CARD_SCREEN_SAVER2]
 
 CONF_CARD_QR_TEXT = "qr_text"
 CONF_CARD_ALARM_ENTITY_ID = "alarm_entity_id"
@@ -434,6 +436,7 @@ SCHEMA_CARD_ENTITY = cv.Schema({
     cv.Optional(CONF_CARD_ENTITIES_COLOR): cv.Any(valid_color_value, cv.returning_lambda),
     cv.Optional(CONF_ICON): cv.Any(SCHEMA_ICON, cv.returning_lambda),
     cv.Optional(CONF_CARD_ENTITIES_DEPENDS_ON): cv.ensure_list(valid_entity_id()),
+    cv.Optional(CONF_CARD_ENTITIES_SPEED): cv.Any(cv.int_range(min=-100, max=100), cv.returning_lambda),
 })
 
 SCHEMA_NAV_ITEM = cv.Schema({
@@ -509,6 +512,8 @@ def get_card_entities_length_limits(card_type: str, model: str = 'eu') -> list[i
         return [1,2]
     if (card_type == CARD_MEDIA):
         return [0,8]
+    if (card_type == CARD_POWER):
+        return [1,8]
     if (card_type == CARD_SCREEN_SAVER):
         return [0,5]
     if (card_type == CARD_SCREEN_SAVER2):
@@ -651,6 +656,9 @@ CONFIG_SCHEMA = cv.All(
                     cv.Optional(CONF_CARD_ENTITIES): cv.ensure_list(SCHEMA_CARD_ENTITY),
                     cv.Required(CONF_CARD_MEDIA_ENTITY_ID): valid_entity_id(['media_player'])
                 }),
+                CARD_POWER: SCHEMA_CARD_BASE.extend({
+                    cv.Required(CONF_CARD_ENTITIES): cv.ensure_list(SCHEMA_CARD_ENTITY)
+                }),
                 CARD_SCREEN_SAVER: SCHEMA_SCREENSAVER,
                 CARD_SCREEN_SAVER2: SCHEMA_SCREENSAVER2,
                 },
@@ -677,6 +685,7 @@ QRCard = nspanel_lovelace_ns.class_("QRCard")
 AlarmCard = nspanel_lovelace_ns.class_("AlarmCard")
 ThermoCard = nspanel_lovelace_ns.class_("ThermoCard")
 MediaCard = nspanel_lovelace_ns.class_("MediaCard")
+PowerCard = nspanel_lovelace_ns.class_("PowerCard")
 
 DeleteItem = nspanel_lovelace_ns.class_("DeleteItem")
 NavigationItem = nspanel_lovelace_ns.class_("NavigationItem")
@@ -685,6 +694,7 @@ ScreensaverEntityItem = nspanel_lovelace_ns.class_("ScreensaverEntityItem")
 WeatherItem = nspanel_lovelace_ns.class_("WeatherItem")
 EntitiesCardEntityItem = nspanel_lovelace_ns.class_("EntitiesCardEntityItem")
 GridCardEntityItem = nspanel_lovelace_ns.class_("GridCardEntityItem")
+PowerItem = nspanel_lovelace_ns.class_("PowerItem")
 AlarmButtonItem = nspanel_lovelace_ns.class_("AlarmButtonItem")
 
 PageType = nspanel_lovelace_ns.enum("page_type", True)
@@ -700,6 +710,7 @@ PAGE_MAP = {
     CARD_ALARM: ["nspanel_card_", AlarmCard, PageType.alarm, AlarmButtonItem],
     CARD_THERMO: ["nspanel_card_", ThermoCard, PageType.thermo, None],
     CARD_MEDIA: ["nspanel_card_", MediaCard, PageType.media, GridCardEntityItem],
+    CARD_POWER: ["nspanel_card_", PowerCard, PageType.power, PowerItem],
 }
 
 def get_new_uuid(prefix: str = ""):
@@ -751,7 +762,10 @@ def generate_entity_lambdas(entity_config, entity_class: cg.MockObjClass, variab
     value_value = entity_config.get(CONF_CARD_ENTITIES_VALUE, None)
     has_value_lambda = value_value is not None and isinstance(value_value, Lambda)
 
-    if not (has_icon_lambda or has_color_lambda or has_name_lambda or has_value_lambda):
+    speed_value = entity_config.get(CONF_CARD_ENTITIES_SPEED, None)
+    has_speed_lambda = speed_value is not None and isinstance(speed_value, Lambda)
+
+    if not (has_icon_lambda or has_color_lambda or has_name_lambda or has_value_lambda or has_speed_lambda):
         return
 
     # Get the entity pointer to access state in the lambda
@@ -816,6 +830,19 @@ def generate_entity_lambdas(entity_config, entity_class: cg.MockObjClass, variab
         lambda_code_parts.append(f"    auto *screensaver_item = page_item_cast<ScreensaverEntityItem>(item);")
         lambda_code_parts.append(f"    if (screensaver_item != nullptr) {{")
         lambda_code_parts.append(f"      screensaver_item->set_value(result);")
+        lambda_code_parts.append(f"    }}")
+        lambda_code_parts.append(f"  }}")
+
+    # Speed lambda (for PowerItem)
+    if has_speed_lambda:
+        speed_lambda = entity_config.get(CONF_CARD_ENTITIES_SPEED)
+        lambda_code_parts.append(f"  // Speed lambda")
+        lambda_code_parts.append(f"  {{")
+        lambda_code_parts.append(f"    auto x = state;")
+        lambda_code_parts.append(f"    auto lambda_func = [&]() -> int16_t {{ {speed_lambda} }};")
+        lambda_code_parts.append(f"    auto *power_item = page_item_cast<PowerItem>(item);")
+        lambda_code_parts.append(f"    if (power_item != nullptr) {{")
+        lambda_code_parts.append(f"      power_item->set_speed_lambda(lambda_func);")
         lambda_code_parts.append(f"    }}")
         lambda_code_parts.append(f"  }}")
 
@@ -904,8 +931,18 @@ def gen_card_entities(entities_config, card_class: cg.MockObjClass, card_variabl
             # For non-StatusIconItem entities, use the constructor with display_name and/or value
             # Check if this is ScreensaverEntityItem which supports value parameter
             is_screensaver_entity = str(entity_type) == str(ScreensaverEntityItem)
+            is_power_item = str(entity_type) == str(PowerItem)
 
-            if is_screensaver_entity and display_name and value:
+            # Extract speed parameter for PowerItem (static value only initially)
+            speed_value = entity_config.get(CONF_CARD_ENTITIES_SPEED, None)
+            has_static_speed = is_power_item and speed_value is not None and not isinstance(speed_value, Lambda)
+
+            if is_power_item and display_name and has_static_speed:
+                # PowerItem with display_name and speed
+                cg.add(cg.RawExpression(
+                    f"auto {variable_name} = "
+                    f"{make_shared.template(entity_type).__call__(get_new_uuid(), entity_id, cg.safe_exp(display_name), int(speed_value))}"))
+            elif is_screensaver_entity and display_name and value:
                 # ScreensaverEntityItem with both display_name and value
                 cg.add(cg.RawExpression(
                     f"auto {variable_name} = "
@@ -920,6 +957,12 @@ def gen_card_entities(entities_config, card_class: cg.MockObjClass, card_variabl
                 cg.add(cg.RawExpression(
                     f"auto {variable_name} = "
                     f"{make_shared.template(entity_type).__call__(get_new_uuid(), entity_id)}"))
+
+            # For PowerItem, set speed after construction if provided but not in constructor
+            if is_power_item and speed_value is not None and not has_static_speed:
+                if not isinstance(speed_value, Lambda):
+                    # Speed value provided but not used in constructor
+                    cg.add(entity_class.set_speed(speed_value))
 
             # Handle icon - can be static or lambda
             icon_value = entity_config.get(CONF_ICON, None)

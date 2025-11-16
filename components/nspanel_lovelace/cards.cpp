@@ -479,5 +479,11 @@ std::string &MediaCard::render(std::string &buffer) {
   return buffer;
 }
 
+/*
+ * =============== PowerCard ===============
+ */
+
+void PowerCard::accept(PageVisitor& visitor) { visitor.visit(*this); }
+
 } // namespace nspanel_lovelace
 } // namespace esphome

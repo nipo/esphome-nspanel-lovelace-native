@@ -6,6 +6,7 @@
 #include "helpers.h"
 #include "translations.h"
 #include "types.h"
+#include "esphome/core/log.h"
 #include <type_traits>
 
 namespace esphome {
@@ -337,6 +338,115 @@ uint16_t EntitiesCardEntityItem::get_render_buffer_reserve_() const {
   // try to guess the required size of the buffer to reduce heap fragmentation
   return CardItem::get_render_buffer_reserve_() +
          this->value_.length() + this->value_postfix_.length() + 2;
+}
+
+/*
+ * =============== PowerItem ===============
+ */
+
+PowerItem::PowerItem(
+    const std::string &uuid, std::shared_ptr<Entity> entity) :
+    CardItem(uuid, std::move(entity)), PageItem_Value(this), speed_(0), has_speed_lambda_(false) {
+  // todo: fix this - needs to be called to ensure overloaded set_on_state_callback_ is called
+  this->on_entity_type_change(this->get_type());
+  this->render_buffer_.reserve(this->get_render_buffer_reserve_());
+}
+
+PowerItem::PowerItem(
+    const std::string &uuid, std::shared_ptr<Entity> entity,
+    const std::string &display_name) :
+    CardItem(uuid, std::move(entity), display_name),
+    PageItem_Value(this), speed_(0), has_speed_lambda_(false) {
+  // todo: fix this - needs to be called to ensure overloaded set_on_state_callback_ is called
+  this->on_entity_type_change(this->get_type());
+  this->render_buffer_.reserve(this->get_render_buffer_reserve_());
+}
+
+PowerItem::PowerItem(
+    const std::string &uuid, std::shared_ptr<Entity> entity,
+    const std::string &display_name, int16_t speed) :
+    CardItem(uuid, std::move(entity), display_name),
+    PageItem_Value(this), speed_(speed), has_speed_lambda_(false) {
+  // todo: fix this - needs to be called to ensure overloaded set_on_state_callback_ is called
+  this->on_entity_type_change(this->get_type());
+  this->render_buffer_.reserve(this->get_render_buffer_reserve_());
+}
+
+void PowerItem::accept(PageItemVisitor& visitor) { visitor.visit(*this); }
+
+void PowerItem::on_entity_type_change(const char *type) {
+  // Preserve icon value and override flag if an icon was explicitly set
+  bool icon_was_overridden = this->icon_value_overridden_;
+  const icon_char_t *saved_icon_value = this->icon_value_;
+
+  // Call parent implementation
+  StatefulPageItem::on_entity_type_change(type);
+
+  // Restore the icon and flag if they were explicitly set before
+  if (icon_was_overridden) {
+    this->icon_value_ = saved_icon_value;
+    this->icon_value_overridden_ = true;
+  }
+}
+
+void PowerItem::on_entity_attribute_change(
+    ha_attr_type attr, const std::string &value) {
+  StatefulPageItem::on_entity_attribute_change(attr, value);
+
+  if (attr == ha_attr_type::unit_of_measurement) {
+    this->set_value_postfix(value);
+  }
+}
+
+void PowerItem::set_speed(int16_t speed) {
+  // Clamp speed to range -100 to 100
+  if (speed < -100) speed = -100;
+  if (speed > 100) speed = 100;
+  this->speed_ = speed;
+}
+
+void PowerItem::set_speed_lambda(std::function<int16_t()> &&f) {
+  this->speed_lambda_ = std::move(f);
+  this->has_speed_lambda_ = true;
+}
+
+void PowerItem::state_power_fn(StatefulPageItem *me) {
+  auto me_ = static_cast<PowerItem*>(me);
+  // For power sensors, just display the state value with unit of measurement
+  me_->value_ = me_->get_state();
+}
+
+void PowerItem::set_on_state_callback_(const char *type) {
+  // All power items use the same state callback
+  this->on_state_callback_ = PowerItem::state_power_fn;
+}
+
+std::string &PowerItem::render_(std::string &buffer) {
+  // Render the base card item (type~entity_id~icon~color~display_name~value)
+  CardItem::render_(buffer);
+  PageItem_Value::render_(buffer);
+
+  // Add speed value
+  buffer.append(1, SEPARATOR);
+
+  // If lambda is set, evaluate it, otherwise use the static speed
+  int16_t speed = this->speed_;
+  if (this->has_speed_lambda_) {
+    speed = this->speed_lambda_();
+    // Clamp to valid range
+    if (speed < -100) speed = -100;
+    if (speed > 100) speed = 100;
+  }
+
+  buffer.append(std::to_string(speed));
+
+  return buffer;
+}
+
+uint16_t PowerItem::get_render_buffer_reserve_() const {
+  // Base card item + value + separator + speed (max 4 chars: -100)
+  return CardItem::get_render_buffer_reserve_() +
+         this->value_.length() + this->value_postfix_.length() + 7;
 }
 
 } // namespace nspanel_lovelace

@@ -724,6 +724,258 @@ cards:
 
 ---
 
+## Power Card (`power`)
+
+Energy/power monitoring with visual flow indicators showing energy consumption and production.
+
+### Configuration
+
+```yaml
+cards:
+  energy:
+    type: power
+    title: "Energy"
+
+    # 1-8 sensor entities
+    entities:
+      - entity_id: sensor.grid_power
+        name: "Grid"
+        icon: transmission_tower
+        speed: 50  # Flow direction: positive = outward, negative = inward
+
+      - entity_id: sensor.solar_power
+        name: "Solar"
+        icon: solar_power
+        speed: -30  # Negative = producing/feeding in
+
+      - entity_id: sensor.home_consumption
+        name: "Home"
+        icon: home_lightning_bolt
+        speed: 40
+
+      - entity_id: sensor.ev_charger_power
+        name: "EV Charger"
+        icon: ev_station
+        speed: !lambda |-
+          // Dynamic speed based on power value
+          float power = value_or_default(x, 0.0);
+          if (power > 1000) return 80;
+          if (power > 500) return 50;
+          if (power > 100) return 20;
+          return 0;
+```
+
+### Speed Parameter
+
+The `speed` parameter (-100 to 100) controls the animated flow indicator:
+
+| Value | Meaning | Visual Effect |
+|-------|---------|---------------|
+| **Positive** (1-100) | Energy flowing **outward/consuming** | Animation flows away from center |
+| **Negative** (-1 to -100) | Energy flowing **inward/producing** | Animation flows toward center |
+| **0** | No flow / idle | No animation |
+
+Higher absolute values = faster animation.
+
+### Entity Display
+
+Each entity shows:
+- **Icon** - Configurable MDI icon
+- **Name** - Custom label (optional, defaults to friendly_name)
+- **Value** - Current power/energy value with unit
+- **Flow animation** - Direction and speed based on `speed` parameter
+
+Maximum 8 entities per power card.
+
+### Static Speed Example
+
+```yaml
+cards:
+  power:
+    type: power
+    title: "Home Energy"
+
+    entities:
+      # Grid connection (importing)
+      - entity_id: sensor.grid_import
+        name: "Grid Import"
+        icon: transmission_tower
+        speed: 60  # Consuming from grid
+
+      # Solar panels (producing)
+      - entity_id: sensor.solar_production
+        name: "Solar"
+        icon: solar_power
+        speed: -70  # Producing energy
+
+      # Battery (can charge or discharge)
+      - entity_id: sensor.battery_power
+        name: "Battery"
+        icon: battery
+        speed: -30  # Charging (negative)
+
+      # Home consumption
+      - entity_id: sensor.home_power
+        name: "Home"
+        icon: home_lightning_bolt
+        speed: 50
+```
+
+### Dynamic Speed with Lambda
+
+Use lambdas to calculate speed based on sensor values:
+
+```yaml
+cards:
+  energy_flow:
+    type: power
+    title: "Energy Flow"
+
+    entities:
+      # Grid - speed based on import/export
+      - entity_id: sensor.grid_power
+        name: "Grid"
+        icon: transmission_tower
+        speed: !lambda |-
+          float power = value_or_default(x, 0.0);
+          // Positive = importing, Negative = exporting
+          if (power > 0) return (int)((power / 50) + 10);  // Consuming
+          if (power < 0) return (int)((power / 50) - 10);  // Feeding in
+          return 0;
+
+      # Solar - always producing when > 0
+      - entity_id: sensor.solar_power
+        name: "Solar"
+        icon: solar_power
+        speed: !lambda |-
+          float power = value_or_default(x, 0.0);
+          if (power < 50) return 0;
+          if (power < 500) return -20;
+          if (power < 2000) return -50;
+          return -80;
+
+      # Battery - charge (negative) or discharge (positive)
+      - entity_id: sensor.battery_power
+        name: "Battery"
+        icon: !lambda |-
+          auto soc = entity->get_attribute(ha_attr_type::state_of_charge, "50");
+          int level = value_or_default(soc, 50);
+          if (level > 80) return icon::battery_high;
+          if (level > 50) return icon::battery_medium;
+          if (level > 20) return icon::battery_low;
+          return icon::battery_alert;
+        speed: !lambda |-
+          float power = value_or_default(x, 0.0);
+          // Scale speed by power level
+          return (int)(power / 30);  // Positive = discharging, Negative = charging
+
+      # EV Charger - only show flow when actively charging
+      - entity_id: sensor.ev_charger_power
+        name: "EV"
+        icon: ev_station
+        speed: !lambda |-
+          float power = value_or_default(x, 0.0);
+          if (power < 100) return 0;  // Not charging
+          // Scale 0-11kW to 0-100 speed
+          return (int)((power / 110) + 10);
+```
+
+### Example: Complete Energy Dashboard
+
+```yaml
+cards:
+  energy_dashboard:
+    type: power
+    title: "Energy Monitor"
+
+    nav_left:
+      entity_id: navigate.home
+    nav_right:
+      entity_id: navigate.settings
+
+    entities:
+      # Grid connection
+      - entity_id: sensor.grid_power
+        name: "Grid"
+        icon: transmission_tower
+        color: !lambda |-
+          float power = value_or_default(x, 0.0);
+          if (power > 1000) return color::red;      // High import
+          if (power > 0) return color::orange;      // Normal import
+          if (power < -1000) return color::green;   // High export
+          return color::cyan;                        // Normal export
+        speed: !lambda |-
+          float power = value_or_default(x, 0.0);
+          int speed = (int)(power / 50);
+          if (speed > 100) return 100;
+          if (speed < -100) return -100;
+          return speed;
+
+      # Solar production
+      - entity_id: sensor.solar_power
+        name: "Solar"
+        icon: solar_power
+        color: "#FDB813"
+        speed: !lambda |-
+          float power = value_or_default(x, 0.0);
+          if (power < 100) return 0;
+          int speed = -(int)(power / 40);
+          return (speed < -100) ? -100 : speed;
+
+      # Home consumption
+      - entity_id: sensor.home_power
+        name: "Home"
+        icon: home_lightning_bolt
+        speed: !lambda |-
+          float power = value_or_default(x, 0.0);
+          if (power < 50) return 0;
+          int speed = (int)(power / 30);
+          return (speed > 100) ? 100 : speed;
+
+      # Gas meter (always consuming when > 0)
+      - entity_id: sensor.gas_power
+        name: "Gas"
+        icon: fire
+        color: "#FF6B35"
+        speed: !lambda |-
+          float power = value_or_default(x, 0.0);
+          if (power < 0.5) return 0;
+          int speed = (int)(power * 10) + 10;
+          return (speed > 100) ? 100 : speed;
+
+      # Water usage
+      - entity_id: sensor.water_flow
+        name: "Water"
+        icon: water
+        color: "#4FC3F7"
+        speed: !lambda |-
+          float flow = value_or_default(x, 0.0);
+          if (flow < 1) return 0;
+          int speed = (int)(flow * 5) + 15;
+          return (speed > 100) ? 100 : speed;
+```
+
+### Tips
+
+**Speed Calculation**:
+- Base speed on actual power values for realistic animations
+- Clamp values to -100 to 100 range
+- Use 0 speed when device is idle/off
+- Consider using thresholds to avoid jittery animations with small values
+
+**Color Coding**:
+- Use red/orange for high consumption
+- Use green/cyan for production/export
+- Use yellow for solar
+- Use blue for water/storage
+
+**Value Display**:
+- Default display includes unit of measurement from sensor
+- Override with `value` lambda for custom formatting
+- Access sensor attributes for additional context (e.g., battery state of charge)
+
+---
+
 ## Navigation Examples
 
 ### Linear Navigation

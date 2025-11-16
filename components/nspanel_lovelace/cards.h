@@ -149,7 +149,7 @@ public:
       const std::string &title);
   MediaCard(const std::string &uuid,
       const std::shared_ptr<Entity> &media_entity,
-      const std::string &title, 
+      const std::string &title,
       const uint16_t sleep_timeout);
   virtual ~MediaCard();
 
@@ -159,6 +159,25 @@ public:
 
 protected:
   std::shared_ptr<Entity> media_entity_;
+};
+
+/*
+ * =============== PowerCard ===============
+ */
+
+class PowerCard : public Card {
+public:
+  PowerCard(const std::string &uuid) :
+      Card(page_type::power, uuid) {}
+  PowerCard(const std::string &uuid, const std::string &title) :
+      Card(page_type::power, uuid, title) {}
+  PowerCard(
+      const std::string &uuid, const std::string &title,
+      const uint16_t sleep_timeout) :
+      Card(page_type::power, uuid, title, sleep_timeout) {}
+  // virtual ~PowerCard() {}
+
+  void accept(PageVisitor& visitor) override;
 };
 
 } // namespace nspanel_lovelace

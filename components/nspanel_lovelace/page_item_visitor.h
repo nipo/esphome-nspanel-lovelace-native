@@ -21,6 +21,7 @@ class CardItem;
 class StatefulPageItem;
 class GridCardEntityItem;
 class EntitiesCardEntityItem;
+class PowerItem;
 
 class PageItemVisitor {
 public:
@@ -36,6 +37,7 @@ public:
   virtual bool visit(StatefulPageItem &) = 0;
   virtual bool visit(GridCardEntityItem &) = 0;
   virtual bool visit(EntitiesCardEntityItem &) = 0;
+  virtual bool visit(PowerItem &) = 0;
 };
 
 class InheritancePageItemVisitor : public PageItemVisitor {
@@ -52,6 +54,7 @@ public:
   virtual bool visit(StatefulPageItem &);
   virtual bool visit(GridCardEntityItem &);
   virtual bool visit(EntitiesCardEntityItem &);
+  virtual bool visit(PowerItem &);
 };
 
 template <class T = PageItem>

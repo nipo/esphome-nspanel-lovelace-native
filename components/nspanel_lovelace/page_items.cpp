@@ -254,9 +254,9 @@ std::string &AlarmIconItem::render_(std::string &buffer) {
 
 DeleteItem::DeleteItem(page_type page_type) :
     PageItem(entity_type::delete_) {
-  // Currently all page_types that accept delete entities
-  // have the same separator quantity
-  this->uuid_.append(5, SEPARATOR);
+  // Power cards need an extra separator for the speed field
+  uint8_t separator_count = (page_type == page_type::power) ? 6 : 5;
+  this->uuid_.append(separator_count, SEPARATOR);
 }
 
 DeleteItem::DeleteItem(uint8_t separator_quantity) :

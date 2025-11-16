@@ -97,8 +97,9 @@ void PageItem_Icon::reset_icon_color() {
 }
 
 std::string &PageItem_Icon::render_(std::string &buffer) {
-  if (this->icon_value_ == nullptr) { 
-    return buffer.append(1, SEPARATOR);
+  if (this->icon_value_ == nullptr) {
+    // Output empty icon and empty color (two separators) to maintain field count
+    return buffer.append(1, SEPARATOR).append(1, SEPARATOR);
   }
   return buffer
     .append(CHAR8_CAST(this->icon_value_))

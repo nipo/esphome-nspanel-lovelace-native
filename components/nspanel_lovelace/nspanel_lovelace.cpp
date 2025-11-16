@@ -2427,6 +2427,11 @@ void NSPanelLovelace::on_entity_attribute_update_(std::string
       force_current_page_update_ = true;
       return;
     }
+    else if (page->is_type(page_type::power)) {
+      // Power cards contain sensor entities that need live updates
+      force_current_page_update_ = true;
+      return;
+    }
     
     // todo: implement popup page checks too
     // if (this->popup_page_current_uuid_ == item->get_uuid()) {

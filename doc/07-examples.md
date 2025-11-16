@@ -420,80 +420,172 @@ cards:
 
 ## Energy Monitoring Dashboard
 
-Track power consumption with visual feedback.
+Track power consumption and production with visual flow indicators.
 
 ```yaml
 cards:
   energy:
-    type: entities
+    type: power
     title: "Energy"
+    nav_left:
+      entity_id: navigate.home
+    nav_right:
+      entity_id: navigate.screensaver
 
     entities:
-      # Total power consumption
-      - entity_id: sensor.total_power
-        name: "Total Power"
-        value: !lambda |-
+      # Grid power - positive when importing, negative when exporting
+      - entity_id: sensor.grid_power
+        name: "Grid"
+        icon: transmission_tower
+        color: !lambda |-
           auto watts = value_or_default(x, 0.0);
-          return std::to_string((int)watts) + " W";
-        icon: flash
+          if (watts > 0) return color::orange;   // Importing
+          if (watts < 0) return color::green;    // Exporting
+          return color::blue;                     // Balanced
+        speed: !lambda |-
+          auto watts = value_or_default(x, 0.0);
+          // Positive speed = outward flow (importing from grid)
+          // Negative speed = inward flow (exporting to grid)
+          if (watts > 0) {
+            // Importing - scale 0-3000W to 10-100 speed
+            int speed = 10 + (int)((watts / 3000.0) * 90);
+            return std::min(100, speed);
+          } else if (watts < 0) {
+            // Exporting - scale 0-3000W to -10 to -100 speed
+            int speed = -10 + (int)((watts / 3000.0) * 90);
+            return std::max(-100, speed);
+          }
+          return 0;  // No flow
+
+      # Solar production - always flows inward when producing
+      - entity_id: sensor.solar_power
+        name: "Solar"
+        icon: weather_sunny
+        color: !lambda |-
+          auto watts = value_or_default(x, 0.0);
+          if (watts > 2000.0) return 0xFFEB;    // Bright yellow
+          if (watts > 500.0) return 0xFEA0;     // Orange
+          if (watts > 0.0) return 0xA520;       // Brown
+          return 0x4208;                         // Dark gray
+        speed: !lambda |-
+          auto watts = value_or_default(x, 0.0);
+          if (watts > 0) {
+            // Producing - negative speed (inward flow)
+            int speed = -10 - (int)((watts / 3000.0) * 90);
+            return std::max(-100, speed);
+          }
+          return 0;  // No production
+
+      # Battery - charging (inward) or discharging (outward)
+      - entity_id: sensor.battery_power
+        name: "Battery"
+        icon: !lambda |-
+          auto soc = value_or_default(attr(ha_attr_type::state_of_charge, ""), 50.0);
+          if (soc > 80.0) return icon::battery;
+          if (soc > 20.0) return icon::battery_50;
+          return icon::battery_alert;
+        color: !lambda |-
+          auto soc = value_or_default(attr(ha_attr_type::state_of_charge, ""), 50.0);
+          if (soc > 80.0) return color::green;
+          if (soc > 50.0) return color::yellow;
+          if (soc > 20.0) return color::orange;
+          return color::red;
+        speed: !lambda |-
+          auto watts = value_or_default(x, 0.0);
+          if (watts > 0) {
+            // Discharging - positive speed (outward flow)
+            int speed = 10 + (int)((watts / 2000.0) * 90);
+            return std::min(100, speed);
+          } else if (watts < 0) {
+            // Charging - negative speed (inward flow)
+            int speed = -10 + (int)((watts / 2000.0) * 90);
+            return std::max(-100, speed);
+          }
+          return 0;  // No flow
+
+      # Home consumption - always flows inward
+      - entity_id: sensor.home_power
+        name: "Home"
+        icon: home_lightning_bolt
         color: !lambda |-
           auto watts = value_or_default(x, 0.0);
           if (watts > 5000.0) return color::red;
           if (watts > 3000.0) return color::orange;
           if (watts > 1000.0) return color::yellow;
           return color::green;
-
-      # Solar production
-      - entity_id: sensor.solar_power
-        name: "Solar"
-        value: !lambda |-
+        speed: !lambda |-
           auto watts = value_or_default(x, 0.0);
-          if (watts > 0) {
-            return std::to_string((int)watts) + " W";
-          }
-          return std::string("No Production");
-        icon: weather_sunny
+          // Always negative (inward flow) representing consumption
+          int speed = -10 - (int)((watts / 5000.0) * 90);
+          return std::max(-100, speed);
+
+      # EV charger
+      - entity_id: sensor.ev_charger_power
+        name: "EV"
+        icon: ev_station
         color: !lambda |-
           auto watts = value_or_default(x, 0.0);
-          if (watts > 2000.0) return color::yellow;
-          if (watts > 500.0) return color::orange;
-          if (watts > 0.0) return color::brown;
-          return color::gray;
+          if (watts > 5000.0) return 0x07FF;    // Cyan (fast charging)
+          if (watts > 1000.0) return 0x07E0;    // Green
+          if (watts > 0.0) return 0xFFE0;       // Yellow
+          return 0x4208;                         // Dark gray
+        speed: !lambda |-
+          auto watts = value_or_default(x, 0.0);
+          if (watts > 0) {
+            // Charging - negative speed (inward flow)
+            int speed = -10 - (int)((watts / 7000.0) * 90);
+            return std::max(-100, speed);
+          }
+          return 0;  // Not charging
 
-      # Battery level
-      - entity_id: sensor.battery_level
-        name: "Battery"
-        value: !lambda |-
-          return x + "%";
+      # Hot water heater
+      - entity_id: sensor.water_heater_power
+        name: "Water"
+        icon: water_boiler
+        color: !lambda |-
+          auto watts = value_or_default(x, 0.0);
+          if (watts > 2000.0) return 0xF800;    // Red (heating)
+          if (watts > 100.0) return 0xFEA0;     // Orange
+          return 0x4208;                         // Dark gray (off)
+        speed: !lambda |-
+          auto watts = value_or_default(x, 0.0);
+          if (watts > 100) {
+            // Heating - negative speed (inward flow)
+            int speed = -20 - (int)((watts / 3000.0) * 80);
+            return std::max(-100, speed);
+          }
+          return 0;  // Off
+
+      # HVAC system
+      - entity_id: sensor.hvac_power
+        name: "HVAC"
         icon: !lambda |-
-          auto level = value_or_default(x, 50.0);
-          if (level > 80.0) return icon::battery;
-          if (level > 20.0) return icon::battery_outline;
-          return icon::battery_outline;
+          auto mode = attr(ha_attr_type::hvac_mode, "");
+          if (mode == "heat") return icon::fire;
+          if (mode == "cool") return icon::snowflake;
+          if (mode == "fan_only") return icon::fan;
+          return icon::air_conditioner;
         color: !lambda |-
-          auto level = value_or_default(x, 50.0);
-          if (level > 80.0) return color::green;
-          if (level > 50.0) return color::yellow;
-          if (level > 20.0) return color::orange;
-          return color::red;
-
-      # Grid import/export
-      - entity_id: sensor.grid_power
-        name: "Grid"
-        value: !lambda |-
           auto watts = value_or_default(x, 0.0);
-          if (watts > 0) {
-            return "Import: " + std::to_string((int)watts) + " W";
-          } else if (watts < 0) {
-            return "Export: " + std::to_string((int)(-watts)) + " W";
+          if (watts > 2000.0) return color::red;
+          if (watts > 1000.0) return color::orange;
+          if (watts > 0.0) return color::yellow;
+          return 0x4208;
+        speed: !lambda |-
+          auto watts = value_or_default(x, 0.0);
+          if (watts > 50) {
+            // Running - negative speed (inward flow)
+            int speed = -15 - (int)((watts / 3000.0) * 85);
+            return std::max(-100, speed);
           }
-          return std::string("Balanced");
-        icon: power_plug
-        color: !lambda |-
-          auto watts = value_or_default(x, 0.0);
-          if (watts > 0) return color::orange;  // Importing
-          if (watts < 0) return color::green;   // Exporting
-          return color::blue;                    // Balanced
+          return 0;  // Off
+
+      # Daily energy consumption
+      - entity_id: sensor.energy_daily
+        name: "Today"
+        icon: calendar_today
+        color: 0x4A9F
+        speed: 0  # Static display
 ```
 
 ---
