@@ -55,6 +55,10 @@ PACK(struct NSPanelRestoreState {
 
 class NSPanelLovelace : public Component, public uart::UARTDevice, protected api::CustomAPIDevice {
 public:
+  // Delay in milliseconds between sending pageType command and data update command
+  // This gives the HMI time to process the page change before receiving data
+  static constexpr uint32_t PAGE_UPDATE_DELAY_MS = 400;
+
   NSPanelLovelace();
   void setup() override;
   void loop() override;

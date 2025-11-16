@@ -661,9 +661,12 @@ void NSPanelLovelace::render_current_page_() {
   this->send_buffered_command_();
   this->popup_page_current_uuid_.clear();
 
-  this->set_display_timeout(page->get_sleep_timeout());
-  
-  this->render_item_update_(page);
+  // Use non-blocking delay to give HMI time to process page change before sending data
+  this->set_timeout("page_update", PAGE_UPDATE_DELAY_MS, [this, page]() {
+    this->render_item_update_(page);
+
+    this->set_display_timeout(page->get_sleep_timeout());
+  });
 }
 
 void NSPanelLovelace::render_item_update_() {
