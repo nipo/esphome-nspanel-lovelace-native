@@ -47,6 +47,8 @@ struct icon_t {
   static constexpr const icon_char_t* calendar = u8"\uE0EC";
   static constexpr const icon_char_t* calendar_clock = u8"\uE0EF";
   static constexpr const icon_char_t* calendar_sync = u8"\uEE8D";
+  static constexpr const icon_char_t* car = u8"\uE10A";
+  static constexpr const icon_char_t* car_back = u8"\uEE1A";
   static constexpr const icon_char_t* cash = u8"\uE113";
   static constexpr const icon_char_t* chart_bell_curve = u8"\uEC4F";
   static constexpr const icon_char_t* check_circle = u8"\uE5DF";
@@ -75,6 +77,7 @@ struct icon_t {
   static constexpr const icon_char_t* help_circle_outline = u8"\uE624";
   static constexpr const icon_char_t* home = u8"\uE2DB";
   static constexpr const icon_char_t* home_outline = u8"\uE6A0";
+  static constexpr const icon_char_t* human_handsdown = u8"\uE64A";
   static constexpr const icon_char_t* light_switch = u8"\uE97D";
   static constexpr const icon_char_t* lightbulb = u8"\uE334";
   static constexpr const icon_char_t* link_box_outline = u8"\uED1A";
@@ -590,6 +593,7 @@ enum class ha_attr_type : uint8_t {
   percentage_step,
   // custom sensor attributes
   suggested_color,
+  icon,
   tarif,
 };
 
@@ -670,6 +674,7 @@ static constexpr const char* ha_attr_names [] = {
   "percentage_step",
   // custom sensor attributes
   "suggested_color",
+  "icon",
   "tarif",
 };
 

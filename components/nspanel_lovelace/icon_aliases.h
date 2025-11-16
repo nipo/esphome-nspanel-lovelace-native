@@ -33,6 +33,8 @@ namespace icon {
   static constexpr const icon_char_t* calendar = icon_t::calendar;
   static constexpr const icon_char_t* calendar_clock = icon_t::calendar_clock;
   static constexpr const icon_char_t* calendar_sync = icon_t::calendar_sync;
+  static constexpr const icon_char_t* car = icon_t::car;
+  static constexpr const icon_char_t* car_back = icon_t::car_back;
   static constexpr const icon_char_t* cash = icon_t::cash;
   static constexpr const icon_char_t* chart_bell_curve = icon_t::chart_bell_curve;
   static constexpr const icon_char_t* check_circle = icon_t::check_circle;
@@ -61,6 +63,7 @@ namespace icon {
   static constexpr const icon_char_t* help_circle_outline = icon_t::help_circle_outline;
   static constexpr const icon_char_t* home = icon_t::home;
   static constexpr const icon_char_t* home_outline = icon_t::home_outline;
+  static constexpr const icon_char_t* human_handsdown = icon_t::human_handsdown;
   static constexpr const icon_char_t* light_switch = icon_t::light_switch;
   static constexpr const icon_char_t* lightbulb = icon_t::lightbulb;
   static constexpr const icon_char_t* link_box_outline = icon_t::link_box_outline;
