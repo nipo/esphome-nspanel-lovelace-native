@@ -65,6 +65,10 @@ NotifyOnScreensaverAction = nspanel_lovelace_ns.class_(
     "NotifyOnScreensaverAction", automation.Action
 )
 
+SetDisplayBrightnessAction = nspanel_lovelace_ns.class_(
+    "SetDisplayBrightnessAction", automation.Action
+)
+
 ENTITY_ID_RE = re.compile(r"^(?:(delete)|([\w]+[A-Za-z0-9]\.[\w]+[A-Za-z0-9])|(iText.[^~]*?))$")
 ## The list of currently supported entities
 ENTITY_TYPES = [
@@ -153,6 +157,10 @@ CONF_DEFAULT_PAGE_ID = "default_page"
 
 CONF_BUTTON_LEFT = "button_left"
 CONF_BUTTON_RIGHT = "button_right"
+
+CONF_DISPLAY = "display"
+CONF_DISPLAY_ACTIVE_BRIGHTNESS = "active_brightness"
+CONF_DISPLAY_INACTIVE_BRIGHTNESS = "inactive_brightness"
 
 CONF_CARDS = "cards"
 CONF_CARD_TYPE = "type"
@@ -495,6 +503,11 @@ SCHEMA_CARD_BASE = cv.Schema({
     cv.Optional(CONF_SLEEP_TIMEOUT, default=10): cv.int_range(0, 120)
 })
 
+SCHEMA_DISPLAY = cv.Schema({
+    cv.Optional(CONF_DISPLAY_ACTIVE_BRIGHTNESS, default=100): cv.int_range(0, 100),
+    cv.Optional(CONF_DISPLAY_INACTIVE_BRIGHTNESS, default=50): cv.int_range(0, 100),
+})
+
 def add_entity_id(id: str):
     global entity_ids, entity_id_index
     if (entity_ids.get(id) is None):
@@ -617,6 +630,7 @@ CONFIG_SCHEMA = cv.All(
         cv.Optional(CONF_DEFAULT_PAGE_ID): cv.string_strict,
         cv.Optional(CONF_BUTTON_LEFT): SCHEMA_STATUS_ICON,
         cv.Optional(CONF_BUTTON_RIGHT): SCHEMA_STATUS_ICON,
+        cv.Optional(CONF_DISPLAY, default={}): SCHEMA_DISPLAY,
         cv.Optional(CONF_LOCALE, default={}): SCHEMA_LOCALE,
         cv.Optional(CONF_INCOMING_MSG): automation.validate_automation(
             cv.Schema({
@@ -1094,6 +1108,11 @@ async def to_code(config):
     if CONF_SCREENSAVER in config:
         cg.add(nspanel.set_display_timeout(config[CONF_SLEEP_TIMEOUT]))
 
+    if CONF_DISPLAY in config:
+        display_config = config[CONF_DISPLAY]
+        cg.add(nspanel.set_display_active_dim(display_config[CONF_DISPLAY_ACTIVE_BRIGHTNESS]))
+        cg.add(nspanel.set_display_inactive_dim(display_config[CONF_DISPLAY_INACTIVE_BRIGHTNESS]))
+
     locale_config = config[CONF_LOCALE]
     global translationJson
     load_translations(locale_config[CONF_LANGUAGE])
@@ -1447,6 +1466,30 @@ async def notify_on_screensaver_action_to_code(config, action_id, template_arg, 
     if "timeout_ms" in config:
         template_ = await cg.templatable(config["timeout_ms"], args, cg.uint32)
         cg.add(var.set_timeout_ms(template_))
+
+    return var
+
+
+@automation.register_action(
+    "nspanel_lovelace.set_display_brightness",
+    SetDisplayBrightnessAction,
+    cv.Schema({
+        cv.GenerateID(): cv.use_id(NSPanelLovelace),
+        cv.Optional("active"): cv.templatable(cv.int_range(min=0, max=100)),
+        cv.Optional("inactive"): cv.templatable(cv.int_range(min=0, max=100)),
+    })
+)
+async def set_display_brightness_action_to_code(config, action_id, template_arg, args):
+    paren = await cg.get_variable(config[CONF_ID])
+    var = cg.new_Pvariable(action_id, template_arg, paren)
+
+    if "active" in config:
+        template_ = await cg.templatable(config["active"], args, cg.uint8)
+        cg.add(var.set_active(template_))
+
+    if "inactive" in config:
+        template_ = await cg.templatable(config["inactive"], args, cg.uint8)
+        cg.add(var.set_inactive(template_))
 
     return var
 

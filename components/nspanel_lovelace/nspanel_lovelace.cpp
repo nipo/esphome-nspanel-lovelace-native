@@ -75,27 +75,8 @@ NSPanelLovelace::NSPanelLovelace() {
   command_buffer_.reserve(1024);
 }
 
-bool NSPanelLovelace::restore_state_() {
-  NSPanelRestoreState recovered{};
-  this->pref_ = global_preferences->make_preference<NSPanelRestoreState>(/*this->get_object_id_hash() ^ */RESTORE_STATE_VERSION);
-  bool restored = this->pref_.load(&recovered);
-  if (restored) {
-    this->display_active_dim_ = recovered.display_active_dim_;
-    this->display_inactive_dim_ = recovered.display_inactive_dim_;
-  }
-  return restored;
-}
-bool NSPanelLovelace::save_state_() {
-  NSPanelRestoreState state{};
-  state.display_active_dim_ = this->display_active_dim_;
-  state.display_inactive_dim_ = this->display_inactive_dim_;
-  return this->pref_.save(&state);
-}
-
 void NSPanelLovelace::setup() {
   this->default_baud_rate_ = this->parent_->get_baud_rate();
-
-  this->restore_state_();
 
   // Create default and screensaver bookmarks if they doesn't exist.
   // This won't overwrite any custom set values if set.
@@ -453,8 +434,6 @@ void NSPanelLovelace::set_display_dim(uint8_t inactive, uint8_t active) {
     save_state = save_state || this->display_inactive_dim_ != inactive;
     this->display_inactive_dim_ = inactive;
   }
-
-  if (save_state) this->save_state_();
   
   this->command_buffer_
     .assign("dimmode").append(1, SEPARATOR)

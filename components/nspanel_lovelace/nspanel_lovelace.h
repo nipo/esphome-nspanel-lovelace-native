@@ -198,8 +198,6 @@ public:
   Entity* get_entity_(const std::string &entity_id);
 
 protected:
-  bool restore_state_();
-  bool save_state_();
   ESPPreferenceObject pref_;
 
   void init_display_(int baud_rate);

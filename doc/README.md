@@ -11,10 +11,14 @@ A native ESPHome component for controlling Sonoff NSPanel with Home Assistant in
 5. [Colors and Icons](05-colors-and-icons.md) - Color constants, conversions, and icon reference
 6. [Helper Functions](06-helper-functions.md) - Utility functions available in lambdas
 7. [Examples](07-examples.md) - Real-world configuration examples
+8. [Brightness Control](BRIGHTNESS_CONTROL.md) - Static and dynamic display brightness control
+9. [HMI Interface](HMI_INTERFACE.md) - Low-level HMI protocol documentation
 
 ## Quick Links
 
 - [Basic Boilerplate Configuration](01-getting-started.md#boilerplate-configuration)
+- [Display Brightness Configuration](02-configuration-reference.md#display-settings)
+- [Brightness Control Action](02-configuration-reference.md#set-display-brightness)
 - [Screensaver Configuration](03-card-types.md#screensaver2)
 - [Multi-Entity Dependencies](04-lambda-expressions.md#multi-entity-dependencies)
 - [Color Reference](05-colors-and-icons.md#color-constants)
@@ -25,11 +29,13 @@ A native ESPHome component for controlling Sonoff NSPanel with Home Assistant in
 - **Native ESPHome Integration** - No AppDaemon or additional services required
 - **Multiple Card Types** - Entities, Grid, Media, Thermostat, QR, Alarm cards
 - **Advanced Screensavers** - Two screensaver types with customizable layouts
+- **Display Brightness Control** - Static YAML configuration and dynamic runtime adjustment
 - **Lambda Support** - Dynamic values using C++ lambda expressions
 - **Multi-Entity Dependencies** - React to changes from multiple entities
 - **Rich Icon Library** - 118+ built-in Material Design icons
 - **Color Helpers** - RGB565 format with named constants and conversion utilities
 - **Touch Navigation** - Swipe between pages, touch to wake, double-tap unlock
+- **Automation Actions** - Notify on screensaver, set brightness, and more
 
 ## Supported NSPanel Models
 

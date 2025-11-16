@@ -18,12 +18,26 @@ nspanel_lovelace:
 
 ### Display Settings
 
+Control the display brightness for both active and inactive (dimmed) states.
+
 ```yaml
 nspanel_lovelace:
   display:
-    active_brightness: 100       # Brightness when active (0-100, default: 100)
-    inactive_brightness: 50      # Brightness when dimmed (0-100, default: 50)
+    active_brightness: 100       # Brightness when active (0-100%, default: 100)
+    inactive_brightness: 50      # Brightness when dimmed (0-100%, default: 50)
 ```
+
+**Parameters:**
+
+- `active_brightness`: Brightness percentage when the screen is being touched/used (0-100, default: 100)
+- `inactive_brightness`: Brightness percentage after sleep timeout expires (0-100, default: 50)
+
+**Notes:**
+
+- Inactive brightness must be less than active brightness (enforced automatically)
+- Values are persisted to flash memory and restored after reboot
+- Can be dynamically changed at runtime using the `nspanel_lovelace.set_display_brightness` action
+- See [BRIGHTNESS_CONTROL.md](BRIGHTNESS_CONTROL.md) for advanced brightness control examples
 
 ### Locale Configuration
 
@@ -530,6 +544,124 @@ data:
   title: "Doorbell"
   msg: "Someone is at the door"
 ```
+
+### Set Display Brightness
+
+Dynamically change the display brightness levels at runtime.
+
+```yaml
+on_...:
+  then:
+    - nspanel_lovelace.set_display_brightness:
+        active: 100                   # Active brightness 0-100% (optional)
+        inactive: 50                  # Inactive brightness 0-100% (optional)
+```
+
+**Parameters:**
+
+Both parameters are optional - you can set either or both:
+
+- `active` (optional, templatable): Brightness percentage when screen is being touched/used (0-100)
+- `inactive` (optional, templatable): Brightness percentage after sleep timeout (0-100)
+
+**Behavior:**
+
+- Inactive brightness must be less than active brightness (enforced automatically)
+- Values are persisted to flash memory and restored after reboot
+- If only one parameter is provided, the other remains unchanged
+- Changes take effect immediately
+
+**Examples:**
+
+Button to toggle between bright and dim modes:
+```yaml
+button:
+  - platform: template
+    name: "Bright Mode"
+    on_press:
+      - nspanel_lovelace.set_display_brightness:
+          active: 100
+          inactive: 50
+
+  - platform: template
+    name: "Night Mode"
+    on_press:
+      - nspanel_lovelace.set_display_brightness:
+          active: 30
+          inactive: 5
+```
+
+Adjust brightness based on ambient light sensor:
+```yaml
+sensor:
+  - platform: homeassistant
+    entity_id: sensor.living_room_lux
+    id: ambient_light
+    on_value:
+      then:
+        - lambda: |-
+            uint8_t active = 100;
+            uint8_t inactive = 50;
+
+            if (x < 10) {
+              active = 30;
+              inactive = 5;
+            } else if (x < 100) {
+              active = 60;
+              inactive = 20;
+            } else if (x < 500) {
+              active = 80;
+              inactive = 30;
+            }
+
+            id(nspanel)->set_display_dim(inactive, active);
+```
+
+Time-based brightness adjustment:
+```yaml
+time:
+  - platform: homeassistant
+    id: homeassistant_time
+    on_time:
+      # Bright during day (6 AM)
+      - hours: 6
+        minutes: 0
+        then:
+          - nspanel_lovelace.set_display_brightness:
+              active: 100
+              inactive: 50
+
+      # Dim at night (10 PM)
+      - hours: 22
+        minutes: 0
+        then:
+          - nspanel_lovelace.set_display_brightness:
+              active: 30
+              inactive: 5
+```
+
+Expose as Home Assistant service:
+```yaml
+api:
+  services:
+    - service: set_brightness
+      variables:
+        level: int
+      then:
+        - nspanel_lovelace.set_display_brightness:
+            active: !lambda 'return level;'
+            inactive: !lambda 'return level / 2;'
+```
+
+Then call from Home Assistant:
+```yaml
+# In Home Assistant automation
+service: esphome.baie_new_set_brightness
+data:
+  level: 80
+```
+
+**See Also:** [BRIGHTNESS_CONTROL.md](BRIGHTNESS_CONTROL.md) for comprehensive brightness control examples and advanced use cases.
 
 ## Validation Rules
 

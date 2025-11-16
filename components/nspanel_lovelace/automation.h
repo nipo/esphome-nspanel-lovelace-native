@@ -36,5 +36,23 @@ class NotifyOnScreensaverAction : public Action<Ts...> {
   NSPanelLovelace *parent_;
 };
 
+template<typename... Ts>
+class SetDisplayBrightnessAction : public Action<Ts...> {
+ public:
+  SetDisplayBrightnessAction(NSPanelLovelace *parent) : parent_(parent) {}
+
+  TEMPLATABLE_VALUE(uint8_t, active)
+  TEMPLATABLE_VALUE(uint8_t, inactive)
+
+  void play(Ts... x) override {
+    auto active = this->active_.has_value() ? this->active_.value(x...) : UINT8_MAX;
+    auto inactive = this->inactive_.has_value() ? this->inactive_.value(x...) : UINT8_MAX;
+    this->parent_->set_display_dim(inactive, active);
+  }
+
+ protected:
+  NSPanelLovelace *parent_;
+};
+
 }  // namespace nspanel_lovelace
 }  // namespace esphome
