@@ -131,7 +131,7 @@ event,buttonPress2,climate.living_room,tempUpd,220
 ### Navigation Events
 
 #### Navigation Button
-When a navigation button (navItem1/navItem2) is pressed:
+When a navigation button (configured as `nav_left`/`nav_right` in YAML, HMI components: navItem1/navItem2) is pressed:
 
 Format: `event,buttonPress2,navigate.uuid.<page_id>,button`
 
@@ -292,8 +292,8 @@ Common patterns:
 
 ### Navigation Buttons
 - `bPrev` / `bNext` - Hardware previous/next buttons (visible on some cards)
-- `navItem1` - Left navigation icon (typically "back" or custom)
-- `navItem2` - Right navigation icon (typically "next/home" or custom)
+- `navItem1` - Left navigation icon (configured as `nav_left` in YAML, typically "back" or custom)
+- `navItem2` - Right navigation icon (configured as `nav_right` in YAML, typically "next/home" or custom)
 
 ### Swipe Hotspots
 The HMI includes swipe detection hotspots:
@@ -331,8 +331,8 @@ event,buttonPress2,navigate.uuid.<target_page_id>,button
 
 ### Default Navigation
 For visible (non-hidden) cards:
-- `navItem1` (left): Previous page or custom
-- `navItem2` (right): Next page or custom
+- `nav_left` (HMI: navItem1, left icon): Previous page or custom
+- `nav_right` (HMI: navItem2, right icon): Next page or custom
 
 For hidden cards:
 - Both nav items default to screensaver/home unless customized
@@ -426,7 +426,7 @@ Look for log messages:
 
 ### Navigation Flow
 ```
-1. User taps navItem1 (left arrow)
+1. User taps nav_left button (HMI component: navItem1, left arrow)
 2. HMI sends: event,buttonPress2,navigate.uuid.menu,button
 3. ESPHome looks up page with id "menu"
 4. ESPHome renders page: pageType~cardGrid~Menu~...
