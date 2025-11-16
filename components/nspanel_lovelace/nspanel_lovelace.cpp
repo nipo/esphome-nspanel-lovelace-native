@@ -1716,17 +1716,7 @@ void NSPanelLovelace::process_button_press_(
   if (button_type.empty()) return;
 
   // Screen tapped when on the screensaver, show the default card or use the first card in the config.
-  if ((internal_id == to_string(page_type::screensaver) || internal_id == to_string(page_type::screensaver2))
-      && button_type == button_type::bExit) {
-    // todo: make a note of last used card
-    //
-    // config.get("screensaver.defaultCard")
-    // use defaultCard if defaultCard not null
-
-    // _previous_card.clear();
-    // _current_card = action_type::screensaver;
-    // render_card(_current_card);
-
+  if ((internal_id == to_string(page_type::screensaver) || internal_id == to_string(page_type::screensaver2))) {
     // exit screensaver when screen tapped once or twice when double tap is enabled
     if ((!this->double_tap_to_unlock_ && value == "1") || value >= "2") {
       // Check if screensaver has a specific wake_target set
@@ -1751,11 +1741,6 @@ void NSPanelLovelace::process_button_press_(
   }
 
   if (button_type == button_type::sleepReached) {
-    // todo
-    // make a note of last used card then render screensaver
-    // _previous_card = _current_card;
-    // _current_card = action_type::screensaver;
-    // render_page_(_current_card);
     this->render_page_(render_page_option::screensaver_page);
     return;
   }
