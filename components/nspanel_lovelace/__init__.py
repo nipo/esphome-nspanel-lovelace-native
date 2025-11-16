@@ -40,6 +40,7 @@ make_shared = cg.std_ns.class_("make_shared")
 unique_ptr = cg.std_ns.class_("unique_ptr")
 nspanel_lovelace_ns = cg.esphome_ns.namespace("nspanel_lovelace")
 NSPanelLovelace = nspanel_lovelace_ns.class_("NSPanelLovelace", cg.Component, uart.UARTDevice)
+MultiEntitySubscriber = nspanel_lovelace_ns.class_("MultiEntitySubscriber")
 TRANSLATION_ITEM = nspanel_lovelace_ns.enum("translation_item", True)
 icon_t = nspanel_lovelace_ns.enum("icon_t", True)
 custom_icons: dict[str, list] = {}
