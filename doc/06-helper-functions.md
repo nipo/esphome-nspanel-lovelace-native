@@ -573,10 +573,6 @@ entities:
     value: !lambda |-
       auto temp = value_or_default(x, 0.0);
 
-      // Scale temperature to color gradient
-      auto hue = scale_value(temp, {0.0, 40.0}, {0.66, 0.0});  // Blue to Red
-      auto rgb = hsv2rgb(hue, 1.0, 1.0);
-
       // Format display
       std::string result = std::to_string((int)temp) + "°C";
 
@@ -587,7 +583,7 @@ entities:
 
       // Color gradient: Blue (cold) → Green → Yellow → Red (hot)
       auto hue = scale_value(temp, {0.0, 40.0}, {0.66, 0.0});
-      hue = std::max(0.0, std::min(1.0, hue));  // Clamp 0-1
+      hue = std::max(0.0, std::min(0.66, hue));  // Clamp 0-0.66
 
       auto rgb = hsv2rgb(hue, 1.0, 1.0);
       return color::rgb(rgb[0], rgb[1], rgb[2]);
