@@ -26,7 +26,6 @@ esp32:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
-  fast_connect: true
 
 # External Components
 external_components:
@@ -97,7 +96,7 @@ sensor:
 # Physical Buttons
 binary_sensor:
   - platform: gpio
-    name: "NSPanel Left Button"
+    name: "Left Button"
     pin:
       number: 14
       inverted: true
@@ -106,7 +105,7 @@ binary_sensor:
       - delayed_off: 10ms
 
   - platform: gpio
-    name: "NSPanel Right Button"
+    name: "Right Button"
     pin:
       number: 27
       inverted: true
@@ -118,18 +117,18 @@ binary_sensor:
 button:
   - platform: restart
     id: restart_switch
-    name: "NSPanel Restart"
+    name: "Restart"
 
 # Relays
 switch:
   - platform: gpio
-    name: "NSPanel Relay 1"
+    name: "Relay 1"
     id: relay_1
     pin:
       number: 22
 
   - platform: gpio
-    name: "NSPanel Relay 2"
+    name: "Relay 2"
     id: relay_2
     pin:
       number: 19
@@ -183,14 +182,14 @@ esphome:
 nspanel_lovelace:
   id: nspanel
 
+  # Panel model: eu, us-l, or us-p
+  model: eu
+
   # Display timeout in seconds (0-120, default 10)
   sleep_timeout: 20
 
   # Default card to show on startup
-  default_card: home
-
-  # Panel model: eu, us-l, or us-p
-  model: eu
+  default_card: screensaver
 
   # Language and locale
   locale:
@@ -203,17 +202,27 @@ nspanel_lovelace:
     screensaver:
       type: screensaver2
       time_id: homeassistant_time
-      wake_target: home  # Card to show when waking up
+      wake_target: home  # Card to show when touched
       double_tap_to_unlock: false
 
       # Optional time/date formats (strftime)
       time_format: '%H:%M'
       date_format: '%A, %d. %B %Y'
 
+      # 4 icons and labels can be shown on the left,
+      # 5 icons can be shown under the clock,
+      # 6 icons, names and values can be shown on bottom line
+      # 2 icons can be shown next to the physical buttons
+      # look into [Card reference for more](03-card-types.md#screensaver2)
+
     # Home card
     home:
       type: entities
       title: "Home"
+
+      # 2 navigation icons can be shown on sides of the title bar
+      # look into [Card reference for more](03-card-types.md#entities)
+
       entities:
         - entity_id: light.living_room
           name: "Living Room"
