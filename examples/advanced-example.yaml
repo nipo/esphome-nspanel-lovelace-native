@@ -1,336 +1,430 @@
 # Advanced configuration example
-# This includes some commented out configuration items showing what other functionality is available
-# Available icons can be found in 'components\nspanel_lovelace\icons.json'. Icon colors range from 0 to 65535.
-
-# NOTE: This project is in the beta stage so the configuration is subject to change without notice.
-#       Please check your own configuration againist the latest example when updating.
+# This demonstrates advanced features including lambdas, depends_on, brightness control, and various card types
 
 esphome:
   name: nspanel
   name_add_mac_suffix: true
   comment: "ESPHome Advanced NSPanel Example"
-  build_path: ./.build/nspanel-advanced
+  on_boot:
+    then:
+      - lambda: |-
+          id(screen_power).turn_on();
 
-esp32:
-  board: esp32dev
-  framework:
-    # ESP-IDF is requried so we can access the NSPanel PSRAM
-    # which is on non-standard pins. ESP-IDF also uses less flash than Arduino!
-    # note: Arduino support is deprecated and will be dropped in the future
-    type: esp-idf
+# Include the boilerplate
+<<: !include nspanel-base.yaml
 
-external_components:
-  - source:
-      type: git
-      url: https://github.com/olicooper/esphome-nspanel-lovelace-native
-      ref: dev
-    refresh: 3h
-    components: [nspanel_lovelace]
-
+# NSPanel Lovelace Configuration
 nspanel_lovelace:
   id: nspanel
-  sleep_timeout: 10
 
-  # Global button status icons (shown on ALL pages, match physical buttons)
-  # These icons appear at the bottom of the screen and show the state of
-  # entities bound to the two physical buttons on the bottom of the NSPanel.
-  # button_left:
-  #   entity_id: light.living_room
-  #   icon: lightbulb
-  #   alt_font: false
-  # button_right:
-  #   entity_id: cover.shutter_window
-  #   icon: window-shutter
+  # Panel model: eu, us-l, or us-p (affects relay pins)
+  model: eu
 
-  # locale:
-    ## This can be the ISO 639‑1 language code or a custom json file (i.e. custom.json).
-    ## Currently supported languages:
-    ##   - English/English (GB): en.json, en-GB.json
-    ##   - Czech/Čeština: cs.json
-    ##   - German/Deutsch: de.json
-    ##   - Greek/Νέα Ελληνικά: el.json
-    ##   - Spanish/Español: es.json
-    ##   - Polish/Polski: pl.json
-    ## NOTE: This feature is in beta so the translation keys and values could change at any time!
-    ##       Any custom translation files you create will need to be kept in sync with the the files on the repo
-    ##       https://github.com/olicooper/esphome-nspanel-lovelace-native/tree/dev/components/nspanel_lovelace/translations
-    # language: en
-    # temperature_unit: celcius
-  screensaver:
-    # Use this to enable double tapping to exit the screensaver
-    # double_tap_to_unlock: false
-    # Use this to enable screensaver2 layout (icon grid layout)
-    # alternative_layout: true
-    time_id: homeassistant_time
-    ## For formatting options see: https://cplusplus.com/reference/ctime/strftime/
-    # time_format: '%H:%M'
-    # date_format: '%A, %d. %B %Y'
-    weather:
-      entity_id: !secret weather_entity_id
-      ## NOTE: use this version (after following the instructions on the README) with Home Assistant v4.4.0+
-      # entity_id: sensor.weather_forecast_daily
-    # status_icon_left:
-    #   entity_id: light.front_room_inner
-    #   icon: hiking
-    # status_icon_right:
-    #   entity_id: light.front_room_outer
-    #   icon:
-    #     value: robot-outline
-    #     color: 200
+  # Display timeout in seconds (0-120)
+  sleep_timeout: 20
 
-    ## Screensaver2 example - using WEATHER_ICON_MAP for automatic weather icons
-    ## Uncomment this section when using alternative_layout: true
-    # entities_column:
-    #   # Weather forecast with automatic icon mapping
-    #   - entity_id: sensor.weather_forecast_today
-    #     name: "Today"
-    #     icon: !lambda |-
-    #       Icon icon{};
-    #       if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
-    #         return icon.value;
-    #       }
-    #       return icon_t::weather_sunny;  // fallback
-    #     color: !lambda |-
-    #       Icon icon{};
-    #       if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
-    #         return color::rgb565(icon.color);
-    #       }
-    #       return color::yellow;  // fallback
-    #     value: !lambda |-
-    #       // Get temperature range from attributes
-    #       auto temp_min = attr(ha_attr_type::temp_min, "");
-    #       auto temp_max = attr(ha_attr_type::temp_max, "");
-    #       if (!temp_min.empty() && !temp_max.empty()) {
-    #         return temp_min + "-" + temp_max;
-    #       }
-    #       return std::string("");
-    #   # Current outdoor temperature
-    #   - entity_id: sensor.outside_temperature
-    #     name: "Outside"
-    #     icon: thermometer
+  # Default card to show on startup
+  default_card: screensaver
+
+  # Display brightness configuration
+  display:
+    active_brightness: 80    # Brightness when active (0-100)
+    inactive_brightness: 30  # Brightness when sleeping (0-100)
+
+  # Physical button configuration (shown on ALL pages)
+  button_left:
+    entity_id: light.living_room
+    icon: lightbulb
+  button_right:
+    entity_id: cover.shutter_window
+    icon: window-shutter
+
+  # Language and locale
+  locale:
+    # Supported: en, cs, de, el, es, pl
+    language: en
+    temperature_unit: celsius  # or fahrenheit
+
+  # Define your cards
   cards:
-    - type: grid
-      id: front_room
-      title: Front Room
-      sleep_timeout: 10
-      # hidden: true
-      entities:
-        - entity_id: light.front_room_all
-          name: All
-        - entity_id: light.front_room_inner
-          name: Inner
-        - entity_id: light.front_room_outer
-          name: Outer
-        - entity_id: scene.front_room_all_default
-          name: Default
+    # Screensaver card with advanced layout
+    screensaver:
+      type: screensaver2
+      time_id: homeassistant_time
+      wake_target: home
+      double_tap_to_unlock: false
 
-    - type: grid
-      sleep_timeout: 10
-      title: House Lights
+      # Time/date formats (strftime)
+      time_format: '%H:%M'
+      date_format: '%A, %d. %B %Y'
+
+      # Weather entity
+      weather:
+        entity_id: weather.home
+
+      # Column entities (4 max) - icon + color + name + value
+      entities_column:
+        # Weather forecast with automatic icon mapping
+        - entity_id: sensor.weather_forecast_today
+          name: "Today"
+          icon: !lambda |-
+            Icon icon{};
+            if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+              return icon.value;
+            }
+            return icon_t::weather_sunny;
+          color: !lambda |-
+            Icon icon{};
+            if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+              return color::rgb565(icon.color);
+            }
+            return color::yellow;
+          value: !lambda |-
+            auto temp_min = attr(ha_attr_type::temp_min, "");
+            auto temp_max = attr(ha_attr_type::temp_max, "");
+            if (!temp_min.empty() && !temp_max.empty()) {
+              return temp_min + "-" + temp_max + "°";
+            }
+            return std::string("");
+
+        # Current outdoor temperature
+        - entity_id: sensor.outside_temperature
+          name: "Outside"
+          icon: thermometer
+          value: !lambda |-
+            return x + "°C";
+
+      # Bottom row entities (6 max) - icon + color + name + value
+      entities_bottom:
+        - entity_id: light.living_room
+          name: "Living"
+          icon: lightbulb
+          color: !lambda |-
+            if (x == "on") return color::yellow;
+            return color::gray;
+
+        - entity_id: climate.bedroom
+          name: "Climate"
+          icon: thermostat
+          color: !lambda |-
+            auto hvac_action = attr(ha_attr_type::hvac_action, "");
+            if (hvac_action == "heating") return color::red;
+            if (hvac_action == "cooling") return color::blue;
+            return color::gray;
+
+        # Example with depends_on to show aggregated sensor
+        - entity_id: sensor.doors_open
+          depends_on:
+            - binary_sensor.front_door
+            - binary_sensor.back_door
+          name: "Doors"
+          icon: door-open
+          color: !lambda |-
+            if (x.empty()) return color::gray;
+            return color::orange;
+
+      # Under clock entities (5 max) - icon + color only (compact)
+      entities_under_clock:
+        - entity_id: binary_sensor.washing_machine
+          icon: washing-machine
+          color: !lambda |-
+            if (x == "on") return color::yellow;
+            return color::gray;
+
+        - entity_id: binary_sensor.dryer
+          icon: tumble-dryer
+          color: !lambda |-
+            if (x == "on") return color::yellow;
+            return color::gray;
+
+    # Home navigation card
+    home:
+      type: grid
+      title: "Main Menu"
+
+      nav_left:
+        entity_id: navigate.screensaver
+        icon: home
+      nav_right:
+        entity_id: navigate.settings
+        icon: cog
+
       entities:
+        - entity_id: navigate.lights
+          name: "Lights"
+          icon: lightbulb-group
+
+        - entity_id: navigate.climate
+          name: "Climate"
+          icon: thermostat
+
+        - entity_id: navigate.security
+          name: "Security"
+          icon: shield-home
+
+        - entity_id: navigate.media
+          name: "Media"
+          icon: play-box-multiple
+
+        - entity_id: scene.good_night
+          name: "Good Night"
+          icon: weather-night
+
+        - entity_id: scene.wake_up
+          name: "Wake Up"
+          icon: weather-sunny
+
+    # Lights submenu
+    lights:
+      type: grid
+      title: "Lights"
+
+      nav_left:
+        entity_id: navigate.home
+        icon: arrow-left
+      nav_right:
+        entity_id: navigate.screensaver
+        icon: home
+
+      entities:
+        - entity_id: light.living_room
+          name: "Living Room"
+        - entity_id: light.bedroom
+          name: "Bedroom"
+        - entity_id: light.kitchen
+          name: "Kitchen"
         - entity_id: light.hallway
-          name: Hallway
+          name: "Hallway"
         - entity_id: light.stairs
-          name: Stairs
-        - entity_id: delete
-        - entity_id: delete
+          name: "Stairs"
         - entity_id: switch.garden_lights
-          name: Garden
+          name: "Garden"
 
-    - type: entities
-      sleep_timeout: 30
-      title: House Info
+    # Entities card with lambdas
+    climate:
+      type: entities
+      title: "Climate Control"
+
+      nav_left:
+        entity_id: navigate.home
+        icon: arrow-left
+      nav_right:
+        entity_id: navigate.screensaver
+        icon: home
+
       entities:
         - entity_id: sensor.outside_temperature
-          name: Outside Temp
-        - entity_id: sensor.nspanel_temperature
-          name: Room Temp
-        - entity_id: navigate.front_room
-          name: Front Room Nav
-        ## Example: Weather condition with automatic icon using WEATHER_ICON_MAP
-        # - entity_id: weather.home
-        #   name: Weather
-        #   icon: !lambda |-
-        #     Icon icon{};
-        #     if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
-        #       return icon.value;
-        #     }
-        #     return icon_t::weather_sunny;
-        #   color: !lambda |-
-        #     Icon icon{};
-        #     if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
-        #       return color::rgb565(icon.color);
-        #     }
-        #     return color::yellow;
+          name: "Outside"
+          icon: thermometer
+          value: !lambda |-
+            return x + "°C";
+          color: !lambda |-
+            auto temp = value_or_default(x, 20.0);
+            if (temp > 30.0) return color::red;
+            if (temp > 20.0) return color::orange;
+            if (temp > 10.0) return color::yellow;
+            if (temp > 0.0) return color::cyan;
+            return color::blue;
 
-    - type: qr
-      sleep_timeout: 30
-      title: Guest WiFi
-      qr_text: !secret qrcard_text
+        - entity_id: sensor.nspanel_temperature
+          name: "Room Temp"
+          icon: home-thermometer
+
+        - entity_id: climate.living_room
+          name: "Living Room"
+
+        # Weather with automatic icon
+        - entity_id: weather.home
+          name: "Weather"
+          icon: !lambda |-
+            Icon icon{};
+            if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+              return icon.value;
+            }
+            return icon_t::weather_sunny;
+          color: !lambda |-
+            Icon icon{};
+            if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
+              return color::rgb565(icon.color);
+            }
+            return color::yellow;
+
+    # QR code card
+    security:
+      type: qr
+      title: "Guest WiFi"
+      qr_text: "WIFI:T:WPA;S:GuestNetwork;P:password123;;"
+
+      nav_left:
+        entity_id: navigate.home
+        icon: arrow-left
+      nav_right:
+        entity_id: navigate.screensaver
+        icon: home
+
       entities:
-        - entity_id: !secret qrcard_ssid_itext
-          name: SSID
+        - entity_id: iText.Guest WiFi
+          name: "SSID"
           icon: wifi
-        - entity_id: !secret qrcard_password_itext
-          name: Password
+        - entity_id: iText.password123
+          name: "Password"
           icon: key
 
-    - type: alarm
-      sleep_timeout: 60
-      title: Home Alarm
-      alarm_entity_id: alarm_control_panel.home_alarm
+    # Alarm card (requires alarm_control_panel entity)
+    # alarm:
+    #   type: alarm
+    #   title: "Home Alarm"
+    #   alarm_entity_id: alarm_control_panel.home
 
-    - type: thermo
-      sleep_timeout: 60
-      title: Thermo Ecobee
-      thermo_entity_id: climate.ecobee
-      # temperature_unit: fahrenheit
+    # Thermostat card
+    # thermo:
+    #   type: thermo
+    #   title: "Bedroom Climate"
+    #   thermo_entity_id: climate.bedroom
 
-logger:
-  baud_rate: 115200
+    # Media player card
+    media:
+      type: media
+      title: "Media Player"
+      media_entity_id: media_player.living_room
 
-wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
+      nav_left:
+        entity_id: navigate.home
+        icon: arrow-left
+      nav_right:
+        entity_id: navigate.screensaver
+        icon: home
 
+    # Settings/utilities card
+    settings:
+      type: entities
+      title: "Settings"
+
+      nav_left:
+        entity_id: navigate.home
+        icon: arrow-left
+      nav_right:
+        entity_id: navigate.screensaver
+        icon: home
+
+      entities:
+        - entity_id: sensor.wifi_signal
+          name: "WiFi Signal"
+          icon: wifi
+        - entity_id: sensor.nspanel_temperature
+          name: "Panel Temp"
+          icon: thermometer
+        - entity_id: button.restart
+          name: "Restart"
+          icon: restart
+
+# Override base configuration to add advanced features
 api:
   services:
-    ## Service to update the TFT firmware using a URL that is accessible to the nspanel
+    # Service to update the TFT firmware
     - service: upload_tft
       variables:
         url: string
       then:
         - lambda: 'id(nspanel).upload_tft(url);'
-    ## Service to display a notification on the screensaver
+
+    # Service to display a notification on the screensaver
     - service: notify_on_screensaver
       variables:
         heading: string
         message: string
-        ## Set to 0 (or remove) to keep message until screensaver refreshes
-        timeout_ms: int
+        timeout_ms: int  # 0 to keep message until screensaver refreshes
       then:
         - lambda: 'id(nspanel).notify_on_screensaver(heading, message, timeout_ms);'
         - rtttl.play: 'scale_up:d=32,o=5,b=100:c,c#,d#,e,f#,g#,a#,b'
 
-ota:
-  platform: esphome
-  password: !secret ota_password
+    # Service to set display brightness
+    - service: set_brightness
+      variables:
+        inactive: int  # 0-100
+        active: int    # 0-100
+      then:
+        - lambda: 'id(nspanel).set_display_brightness(inactive, active);'
 
-## UART for the Nextion display
-uart:
-  id: uart_nextion
-  tx_pin: 16
-  rx_pin: 17
-  baud_rate: 115200
-
+# Override base time configuration to add brightness automation
 time:
   - platform: homeassistant
     id: homeassistant_time
     timezone: Europe/London
     on_time:
-      ## At midnight
+      # Night mode - dim display at midnight
       - seconds: 0
         minutes: 0
         hours: 0
         then:
-          - lambda: 'id(nspanel).set_display_dim(1, 50);'
-      ## At 8:00 PM
+          - lambda: 'id(nspanel).set_display_brightness(10, 50);'
+
+      # Evening mode - reduce brightness at 8 PM
       - seconds: 0
         minutes: 0
         hours: 20
         then:
-          - lambda: 'id(nspanel).set_display_dim(20, 80);'
-      ## At 7:00 AM
+          - lambda: 'id(nspanel).set_display_brightness(20, 80);'
+
+      # Day mode - full brightness at 7 AM
       - seconds: 0
         minutes: 0
         hours: 7
         then:
-          - lambda: 'id(nspanel).set_display_dim(50, 100);'
+          - lambda: 'id(nspanel).set_display_brightness(30, 100);'
 
-switch:
-  ## Physical relay 1
-  - platform: gpio
-    name: Relay 1
-    id: relay_1
-    pin:
-      number: 19
-    restore_mode: ALWAYS_ON
-  ## Physical relay 2
-  - platform: gpio
-    name: Relay 2
-    id: relay_2
-    pin:
-      number: 22
-    restore_mode: ALWAYS_ON
-  ## Turn screen power on/off
-  - platform: gpio
-    name: Screen Power
-    id: screen_power
-    entity_category: config
-    pin:
-      number: 4
-      inverted: true
-    restore_mode: ALWAYS_ON
-
+# Add WiFi signal sensor
 sensor:
-  ## WiFi signal strength sensor
+  # WiFi signal strength
   - platform: wifi_signal
-    name: WiFi Signal
+    name: "WiFi Signal"
+    id: wifi_signal
     update_interval: 300s
-  ## Internal temperature sensor, adc value
-  - platform: adc
-    id: ntc_source
-    pin: 38
-    update_interval: 60s
-    attenuation: 12db
-  ## Internal temperature sensor, adc reading converted to resistance (calculation)
-  - platform: resistance
-    id: resistance_sensor
-    sensor: ntc_source
-    configuration: DOWNSTREAM
-    resistor: 11.2kOhm
-  ## Internal temperature sensor, resistance to temperature (calculation)
+
+  # Temperature sensor (from base)
   - platform: ntc
-    id: temperature
     sensor: resistance_sensor
     calibration:
       b_constant: 3950
       reference_temperature: 25°C
       reference_resistance: 10kOhm
-    name: Temperature
+    name: "NSPanel Temperature"
 
+  - platform: resistance
+    id: resistance_sensor
+    sensor: ntc_source
+    configuration: DOWNSTREAM
+    resistor: 11.2kOhm
+    internal: true
+
+  - platform: adc
+    id: ntc_source
+    pin: 38
+    update_interval: 60s
+    attenuation: 11db
+    internal: true
+
+# Override base button configuration for advanced multi-click patterns
 binary_sensor:
-  ## Left button below the display
   - platform: gpio
-    name: Left Button
+    name: "Left Button"
     pin:
-      number: GPIO14
+      number: 14
       inverted: true
     id: left_button
     internal: true
+    filters:
+      - delayed_on: 10ms
+      - delayed_off: 10ms
     on_multi_click:
-      ####### Single click - toggle front_room_inner
+      # Single click - toggle relay 1
       - timing:
           - ON for at most 1s
           - OFF for at least 0.4s
         then:
-          - if:
-              condition:
-                  api.connected:
-              then:
-                - if:
-                    condition:
-                      switch.is_off: relay_1
-                    then:
-                      - switch.turn_on: relay_1
-                    else:
-                      - homeassistant.service:
-                          service: light.toggle
-                          data:
-                            entity_id: light.front_room_inner
-              else:
-                - switch.toggle: relay_1
-        ####### Triple click - restart the ESP32
+          - switch.toggle: relay_1
+
+      # Triple click - restart ESP32
       - timing:
           - ON for at most 1s
           - OFF for at most 0.3s
@@ -340,74 +434,75 @@ binary_sensor:
           - OFF for at least 0.3s
         then:
           - button.press: restart_switch
-      ####### Single long click - toggle light relay 1
+
+      # Long press - toggle via Home Assistant
       - timing:
           - ON for 1.2s to 4s
           - OFF for at least 0.3s
         then:
-          - switch.toggle: relay_1
+          - homeassistant.service:
+              service: light.toggle
+              data:
+                entity_id: light.living_room
 
-  ## Right button below the display
   - platform: gpio
-    name: Right Button
+    name: "Right Button"
     pin:
-      number: GPIO27
+      number: 27
       inverted: true
     id: right_button
     internal: true
+    filters:
+      - delayed_on: 10ms
+      - delayed_off: 10ms
     on_multi_click:
-    ####### Single click - toggle light front_room_outer
+      # Single click - toggle relay 2
       - timing:
           - ON for at most 1s
-          - OFF for at least 0.4s
-        then:
-          - if:
-              condition:
-                  api.connected:
-              then:
-                - if:
-                    condition:
-                      switch.is_off: relay_2
-                    then:
-                      - switch.turn_on: relay_2
-                    else:
-                      - homeassistant.service:
-                          service: light.toggle
-                          data:
-                            entity_id: light.front_room_outer
-              else:
-                - switch.toggle: relay_2
-      ####### Triple click - restart TFT
-      - timing:
-          - ON for at most 1s
-          - OFF for at most 0.3s
-          - ON for at most 1s
-          - OFF for at most 0.3s
-          - ON for at most 1s
-          - OFF for at least 0.3s
-        then:
-          - switch.turn_off: screen_power
-          - delay: 0.5s
-          - switch.turn_on: screen_power
-      ####### Single long click - toggle light relay 2
-      - timing:
-          - ON for 1.2s to 4s
           - OFF for at least 0.4s
         then:
           - switch.toggle: relay_2
 
-button:
-  - platform: restart
-    id: restart_switch
-    name: Restart
+      # Triple click - restart TFT
+      - timing:
+          - ON for at most 1s
+          - OFF for at most 0.3s
+          - ON for at most 1s
+          - OFF for at most 0.3s
+          - ON for at most 1s
+          - OFF for at least 0.3s
+        then:
+          - lambda: |-
+              id(screen_power).turn_off();
+          - delay: 300ms
+          - lambda: |-
+              id(screen_power).turn_on();
 
+      # Long press - toggle via Home Assistant
+      - timing:
+          - ON for 1.2s to 4s
+          - OFF for at least 0.4s
+        then:
+          - homeassistant.service:
+              service: cover.toggle
+              data:
+                entity_id: cover.shutter_window
+
+# Add buzzer for notifications
 output:
-  ## Buzzer for playing tones
+  # Screen power (from base)
+  - platform: gpio
+    id: screen_power
+    pin:
+      number: 4
+      inverted: true
+
+  # Buzzer for playing tones
   - platform: ledc
     id: buzzer_out
     pin: 21
 
-## Rtttl function for buzzer
+# RTTTL Buzzer
 rtttl:
   id: buzzer
   output: buzzer_out
