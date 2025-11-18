@@ -9,6 +9,7 @@ A special thanks goes to these great projects for making this possible:
 - [NSPanel Lovelace UI](https://github.com/joBr99/nspanel-lovelace-ui)
 - [ESPHome NSPanel Lovelace UI](https://github.com/sairon/esphome-nspanel-lovelace-ui)
 - [ESPHome](https://github.com/esphome/esphome)
+- [Previous work on this repo's upstream](https://github.com/olicooper/esphome-nspanel-lovelace-native)
 
 # Installation
 
@@ -16,7 +17,8 @@ The installation of ESPHome on the ESP32 follows the standard ESPHome build meth
 
 For the GUI, this project relies on the HMI TFT firmware from the [ESPHome NSPanel Lovelace UI](https://github.com/sairon/esphome-nspanel-lovelace-ui) project. 
 The firmware version reported by the screen needs to be `52` or `53` for it to be compatible with this project.
-If you don't have the custom HMI TFT firmware installed already you will need to upload the appropriate `nspanel*.tft` file from `v4.3.3` of the project which can be [found here](https://github.com/joBr99/nspanel-lovelace-ui/tree/v4.3.3/HMI). You can upload the correct TFT firmware after installing this component on the ESP32 by using the `upload_tft` service (seen in the [basic example](basic-example.yaml#L60)) exposed by the device in HomeAssistant.
+
+If you don't have the custom HMI TFT firmware installed already you will need to upload the appropriate `nspanel*.tft` file from `v4.3.3` of the project which can be [found here](https://github.com/joBr99/nspanel-lovelace-ui/tree/v4.3.3/HMI). You can upload the correct TFT firmware after installing this component on the ESP32 by using the `upload_tft` service (seen in the [basic example](examples/basic-example.yaml#L60)) exposed by the device in HomeAssistant.
 
 # Configuration
 
