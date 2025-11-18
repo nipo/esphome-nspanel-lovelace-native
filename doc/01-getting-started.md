@@ -11,29 +11,6 @@ This guide will help you set up the NSPanel Lovelace Native component from scrat
 
 ## Installation
 
-### 1. Clone or Download the Component
-
-Place the component in your ESPHome configuration directory:
-
-```bash
-git clone https://github.com/your-repo/esphome-nspanel-lovelace-native.git
-```
-
-Or download and extract to your ESPHome custom_components directory.
-
-### 2. Component Directory Structure
-
-```
-your-esphome-config/
-├── esphome-nspanel-lovelace-native/
-│   └── components/
-│       └── nspanel_lovelace/
-│           ├── __init__.py
-│           ├── *.h
-│           └── *.cpp
-└── your-nspanel.yaml
-```
-
 ## Boilerplate Configuration
 
 Create a base configuration file (e.g., `nspanel-base.yaml`) with the NSPanel hardware setup:
@@ -54,8 +31,8 @@ wifi:
 # External Components
 external_components:
   - source:
-      type: local
-      path: esphome-nspanel-lovelace-native/components
+      type: git
+      url: https://github.com/nipo/esphome-nspanel-lovelace-native
     components: [nspanel_lovelace]
 
 # Logging
