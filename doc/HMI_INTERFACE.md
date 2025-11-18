@@ -378,15 +378,16 @@ The ESPHome firmware validates incoming messages but the specific CRC algorithm 
 2. ESPHome processes event and updates state
 3. ESPHome determines what needs to be rendered
 4. ESPHome sends `pageType` command to switch page
-5. ESPHome waits `PAGE_UPDATE_DELAY_MS` (default: 50ms)
+5. ESPHome waits `PAGE_UPDATE_DELAY_MS` (default: 400ms)
 6. ESPHome sends data update command (`weatherUpdate`, `entityUpd`, etc.)
 7. HMI updates display based on commands
 
-**Note**: The delay between `pageType` and data commands prevents race conditions where the HMI hasn't finished loading the new page before receiving data. This delay is configurable via the `PAGE_UPDATE_DELAY_MS` constant in `nspanel_lovelace.h` (default: 50ms). If you experience display issues, you can increase this value (e.g., to 100ms).
+**Note**: The delay between `pageType` and data commands prevents race conditions where the HMI hasn't finished loading the new page before receiving data. This delay is configurable via the `PAGE_UPDATE_DELAY_MS` constant in `nspanel_lovelace.h` (default: 400ms).
 
 ### Buffer Sizes
 The protocol appears to have practical limits:
-- Entity names/values should be kept reasonably short
+- Entity names/values should be kept reasonably short (labels are
+  short on display anyway)
 - Icon characters are single UTF-8 characters from Material Design Icons
 - The `render()` methods in C++ pre-allocate buffers based on estimated needs
 
