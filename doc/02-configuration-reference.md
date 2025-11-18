@@ -663,6 +663,78 @@ data:
 
 **See Also:** [BRIGHTNESS_CONTROL.md](BRIGHTNESS_CONTROL.md) for comprehensive brightness control examples and advanced use cases.
 
+### Upload TFT Firmware
+
+Upload new TFT firmware to the Nextion display from a URL.
+
+```yaml
+on_...:
+  then:
+    - nspanel_lovelace.upload_tft:
+        url: "http://homeassistant.local:8123/local/nspanel.tft"  # TFT file URL (required)
+```
+
+**Parameters:**
+
+- `url` (Required, string, templatable): URL of the TFT firmware file
+  - Must be accessible from the NSPanel (not from Home Assistant)
+  - Supports HTTP and HTTPS URLs
+  - File must be in Nextion TFT format
+
+**Notes:**
+
+- Upload can take several minutes depending on file size and network speed
+- Display will show upload progress
+- Panel will automatically reboot after successful upload
+- If upload fails, panel will continue using existing firmware
+
+**Examples:**
+
+Expose as Home Assistant service:
+```yaml
+api:
+  services:
+    - service: upload_tft
+      variables:
+        url: string
+      then:
+        - nspanel_lovelace.upload_tft:
+            url: !lambda 'return url;'
+```
+
+Then call from Home Assistant:
+```yaml
+# In Home Assistant automation
+service: esphome.nspanel_upload_tft
+data:
+  url: "http://homeassistant.local:8123/local/nspanel_v1.2.3.tft"
+```
+
+Use with button:
+```yaml
+button:
+  - platform: template
+    name: "Update Display Firmware"
+    on_press:
+      - nspanel_lovelace.upload_tft:
+          url: "http://192.168.1.100:8123/local/nspanel.tft"
+```
+
+Dynamic URL from sensor:
+```yaml
+text_sensor:
+  - platform: homeassistant
+    id: tft_url
+    entity_id: input_text.tft_firmware_url
+
+button:
+  - platform: template
+    name: "Update from URL"
+    on_press:
+      - nspanel_lovelace.upload_tft:
+          url: !lambda 'return id(tft_url).state;'
+```
+
 ## Validation Rules
 
 ### Entity Limits by Card Type

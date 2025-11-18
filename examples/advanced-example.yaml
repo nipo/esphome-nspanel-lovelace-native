@@ -326,7 +326,9 @@ api:
       variables:
         url: string
       then:
-        - lambda: 'id(nspanel).upload_tft(url);'
+        - nspanel_lovelace.upload_tft:
+            id: nspanel
+            url: !lambda 'return url;'
 
     # Service to display a notification on the screensaver
     - service: notify_on_screensaver

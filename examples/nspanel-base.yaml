@@ -30,7 +30,9 @@ api:
       variables:
         url: string
       then:
-        - lambda: 'id(nspanel).upload_tft(url);'
+        - nspanel_lovelace.upload_tft:
+            id: nspanel
+            url: !lambda 'return url;'
 
 ota:
   platform: esphome

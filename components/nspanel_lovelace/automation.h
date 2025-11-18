@@ -54,5 +54,21 @@ class SetDisplayBrightnessAction : public Action<Ts...> {
   NSPanelLovelace *parent_;
 };
 
+template<typename... Ts>
+class UploadTftAction : public Action<Ts...> {
+ public:
+  UploadTftAction(NSPanelLovelace *parent) : parent_(parent) {}
+
+  TEMPLATABLE_VALUE(std::string, url)
+
+  void play(Ts... x) override {
+    auto url = this->url_.value(x...);
+    this->parent_->upload_tft(url);
+  }
+
+ protected:
+  NSPanelLovelace *parent_;
+};
+
 }  // namespace nspanel_lovelace
 }  // namespace esphome

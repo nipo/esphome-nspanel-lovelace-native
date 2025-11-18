@@ -70,6 +70,10 @@ SetDisplayBrightnessAction = nspanel_lovelace_ns.class_(
     "SetDisplayBrightnessAction", automation.Action
 )
 
+UploadTftAction = nspanel_lovelace_ns.class_(
+    "UploadTftAction", automation.Action
+)
+
 ENTITY_ID_RE = re.compile(r"^(?:(delete)|([\w]+[A-Za-z0-9]\.[\w]+[A-Za-z0-9])|(iText.[^~]*?))$")
 ## The list of currently supported entities
 ENTITY_TYPES = [
@@ -1491,6 +1495,24 @@ async def set_display_brightness_action_to_code(config, action_id, template_arg,
     if "inactive" in config:
         template_ = await cg.templatable(config["inactive"], args, cg.uint8)
         cg.add(var.set_inactive(template_))
+
+    return var
+
+
+@automation.register_action(
+    "nspanel_lovelace.upload_tft",
+    UploadTftAction,
+    cv.Schema({
+        cv.GenerateID(): cv.use_id(NSPanelLovelace),
+        cv.Required("url"): cv.templatable(cv.string),
+    })
+)
+async def upload_tft_action_to_code(config, action_id, template_arg, args):
+    paren = await cg.get_variable(config[CONF_ID])
+    var = cg.new_Pvariable(action_id, template_arg, paren)
+
+    template_ = await cg.templatable(config["url"], args, cg.std_string)
+    cg.add(var.set_url(template_))
 
     return var
 
