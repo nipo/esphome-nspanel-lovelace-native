@@ -335,7 +335,11 @@ api:
         message: string
         timeout_ms: int  # 0 to keep message until screensaver refreshes
       then:
-        - lambda: 'id(nspanel).notify_on_screensaver(heading, message, timeout_ms);'
+        - nspanel_lovelace.notify_on_screensaver:
+            id: nspanel
+            heading: !lambda 'return heading;'
+            message: !lambda 'return message;'
+            timeout_ms: !lambda 'return timeout_ms;'
         - rtttl.play: 'scale_up:d=32,o=5,b=100:c,c#,d#,e,f#,g#,a#,b'
 
     # Service to set display brightness
@@ -344,7 +348,10 @@ api:
         inactive: int  # 0-100
         active: int    # 0-100
       then:
-        - lambda: 'id(nspanel).set_display_brightness(inactive, active);'
+        - nspanel_lovelace.set_display_brightness:
+            id: nspanel
+            inactive: !lambda 'return inactive;'
+            active: !lambda 'return active;'
 
 # Override base time configuration to add brightness automation
 time:
@@ -357,21 +364,30 @@ time:
         minutes: 0
         hours: 0
         then:
-          - lambda: 'id(nspanel).set_display_brightness(10, 50);'
+          - nspanel_lovelace.set_display_brightness:
+              id: nspanel
+              inactive: 10
+              active: 50
 
       # Evening mode - reduce brightness at 8 PM
       - seconds: 0
         minutes: 0
         hours: 20
         then:
-          - lambda: 'id(nspanel).set_display_brightness(20, 80);'
+          - nspanel_lovelace.set_display_brightness:
+              id: nspanel
+              inactive: 20
+              active: 80
 
       # Day mode - full brightness at 7 AM
       - seconds: 0
         minutes: 0
         hours: 7
         then:
-          - lambda: 'id(nspanel).set_display_brightness(30, 100);'
+          - nspanel_lovelace.set_display_brightness:
+              id: nspanel
+              inactive: 30
+              active: 100
 
 # Add WiFi signal sensor
 sensor:
