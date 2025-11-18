@@ -1,8 +1,8 @@
-# Advanced configuration example
-# This demonstrates advanced features including lambdas, depends_on, brightness control, and various card types
+# Basic configuration example
+# This example demonstrates a minimal NSPanel configuration with screensaver and basic navigation
 
 esphome:
-  name: nspanel
+  name: nspanel_advanced
   name_add_mac_suffix: true
   comment: "ESPHome Advanced NSPanel Example"
   on_boot:
@@ -43,7 +43,6 @@ nspanel_lovelace:
   locale:
     # Supported: en, cs, de, el, es, pl
     language: en
-    temperature_unit: celsius  # or fahrenheit
 
   # Define your cards
   cards:
@@ -57,10 +56,6 @@ nspanel_lovelace:
       # Time/date formats (strftime)
       time_format: '%H:%M'
       date_format: '%A, %d. %B %Y'
-
-      # Weather entity
-      weather:
-        entity_id: weather.home
 
       # Column entities (4 max) - icon + color + name + value
       entities_column:
@@ -76,7 +71,7 @@ nspanel_lovelace:
           color: !lambda |-
             Icon icon{};
             if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
-              return color::rgb565(icon.color);
+              return icon.color;
             }
             return color::yellow;
           value: !lambda |-
@@ -245,7 +240,7 @@ nspanel_lovelace:
           color: !lambda |-
             Icon icon{};
             if (try_get_value(WEATHER_ICON_MAP, icon, x)) {
-              return color::rgb565(icon.color);
+              return icon.color;
             }
             return color::yellow;
 
@@ -308,7 +303,7 @@ nspanel_lovelace:
         icon: home
 
       entities:
-        - entity_id: sensor.wifi_signal
+        - entity_id: sensor.wifi_strength
           name: "WiFi Signal"
           icon: wifi
         - entity_id: sensor.nspanel_temperature
@@ -396,7 +391,7 @@ sensor:
   # WiFi signal strength
   - platform: wifi_signal
     name: "WiFi Signal"
-    id: wifi_signal
+    id: wifi_strength
     update_interval: 300s
 
   # Temperature sensor (from base)

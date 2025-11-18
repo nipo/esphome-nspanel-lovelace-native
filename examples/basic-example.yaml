@@ -2,7 +2,7 @@
 # This example demonstrates a minimal NSPanel configuration with screensaver and basic navigation
 
 esphome:
-  name: nspanel
+  name: nspanel_basic
   name_add_mac_suffix: true
   comment: "ESPHome Basic NSPanel Example"
   on_boot:
