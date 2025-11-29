@@ -12,7 +12,6 @@ external_components:
   - source:
       type: git
       url: https://github.com/nipo/esphome-nspanel-lovelace-native
-      ref: dev
     refresh: 3h
     components: [nspanel_lovelace]
 
