@@ -692,6 +692,50 @@ void NSPanelLovelace::render_item_update_(Page *page) {
   }
 }
 
+ScreensaverEntityItem* NSPanelLovelace::get_screensaver_item(screensaver_section section, size_t index) {
+  if (this->screensaver_ == nullptr) {
+    ESP_LOGW(TAG, "get_screensaver_item: screensaver not configured");
+    return nullptr;
+  }
+
+  // Check if it's a Screensaver2 by checking the page type
+  if (!this->screensaver_->is_type(page_type::screensaver2)) {
+    ESP_LOGW(TAG, "get_screensaver_item: screensaver is not Screensaver2");
+    return nullptr;
+  }
+
+  // Calculate the actual item index using the fixed section offset
+  size_t item_index = (uint8_t)section + index;
+
+  // Get the item from the screensaver
+  ScreensaverEntityItem* item = this->screensaver_->get_item<ScreensaverEntityItem>(item_index);
+  if (item == nullptr) {
+    ESP_LOGW(TAG, "get_screensaver_item: item at section %d, index %zu (absolute %zu) not found",
+      (int)section, index, item_index);
+  }
+  return item;
+}
+
+void NSPanelLovelace::update_screensaver() {
+  if (this->screensaver_ == nullptr) {
+    ESP_LOGW(TAG, "update_screensaver: screensaver not configured");
+    return;
+  }
+
+  // Mark all items as needing render
+  this->screensaver_->set_items_render_invalid();
+
+  // Render the screensaver update
+  this->screensaver_->render(this->command_buffer_);
+  this->send_buffered_command_();
+
+  // Also render status icons if needed
+  if (this->screensaver_->should_render_status_update()) {
+    this->screensaver_->render_status_update(this->command_buffer_);
+    this->send_buffered_command_();
+  }
+}
+
 
 // entityUpdateDetail~{internalName}~{tHeading}~{tHeadingColor}~{b1}~{tB1Color}~{b2}~[tB2Color}~{tText}~{tTextColor}~{sleepTimeout}~{font}~{alt_icon}~{altIconColor}
 // Possible 'font' options:

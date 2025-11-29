@@ -155,6 +155,26 @@ public:
   void render_previous_page() { this->render_page_(render_page_option::prev); }
   void render_default_page() { this->render_page_(render_page_option::default_page); }
 
+  /**
+   * Get a screensaver entity item by section and index.
+   * This is used by lambdas to directly update screensaver items.
+   * Returns nullptr if the screensaver is not Screensaver2, or if the index is out of bounds.
+   *
+   * Example:
+   *   auto item = id(nspanel)->get_screensaver_item(screensaver_section::entities_column, 0);
+   *   if (item != nullptr) {
+   *     item->set_value("25.3°C");
+   *     item->set_icon_color(color::red);
+   *   }
+   */
+  ScreensaverEntityItem* get_screensaver_item(screensaver_section section, size_t index);
+
+  /**
+   * Trigger a screensaver update to refresh the display.
+   * Call this after updating screensaver items to push changes to the display.
+   */
+  void update_screensaver();
+
   void notify_on_screensaver(const std::string &heading,
       const std::string &message, uint32_t timeout_ms = 0);
 

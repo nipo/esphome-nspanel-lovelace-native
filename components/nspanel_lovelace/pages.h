@@ -67,6 +67,13 @@ protected:
  * =============== Screensaver2 ===============
  */
 
+// Screensaver2 section offsets in items vector
+enum class screensaver_section : uint8_t {
+  entities_column = 0,      // Items 0-3 (4 items)
+  entities_bottom = 4,      // Items 4-9 (6 items)
+  entities_under_clock = 10 // Items 10-14 (5 items)
+};
+
 class Screensaver2 : public Screensaver {
 public:
   Screensaver2(const std::string &uuid) : Screensaver(uuid) {

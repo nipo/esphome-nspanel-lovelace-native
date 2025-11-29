@@ -369,6 +369,8 @@ def valid_entity_id(entity_type_allowlist: list[str] = None):
         value = cv.string_strict(value)
         if not value:
             return value
+        if value.startswith('empty'):
+            return "empty"
         if re.match(ENTITY_ID_RE, value):
             if value == 'delete' or value.startswith('iText.'):
                 return value
@@ -576,7 +578,7 @@ def validate_config(config):
                         entity_arr = entity_id.split('.', 1)
                         if card_ids.get(entity_arr[1]) is None:
                             raise cv.Invalid(f'navigation entity_id invalid, no card has the id "{entity_arr[1]}"', [CONF_CARDS, i, list_name])
-                    if not entity_id.startswith('delete'):
+                    if not (entity_id.startswith('delete') or entity_id == 'empty'):
                         add_entity_id(entity_id)
         else:
             # Handle regular cards with single entities list
@@ -603,7 +605,7 @@ def validate_config(config):
                         raise cv.Invalid(f'navigation entity_id invalid, no card has the id "{entity_arr[1]}"', err_path)
                 # Add all valid HA entities to global entity list for later processing
                 # if not (entity_id.startswith('iText') or entity_id.startswith('delete')):
-                if not entity_id.startswith('delete'):
+                if not (entity_id.startswith('delete') or entity_id == 'empty'):
                     add_entity_id(entity_id)
         if CONF_CARD_ALARM_ENTITY_ID in card_config:
             add_entity_id(card_config.get(CONF_CARD_ALARM_ENTITY_ID))
@@ -904,7 +906,7 @@ def generate_multi_entity_subscription(entity_config, entity_class: cg.MockObjCl
     # Store the subscriber name so we can call setup() on it later
     multi_entity_subscribers.append(subscriber_name)
 
-def gen_card_entities(entities_config, card_class: cg.MockObjClass, card_variable: cg.MockObjClass, entity_type: cg.MockObjClass):
+def gen_card_entities(entities_config, card_class: cg.MockObjClass, card_variable: cg.MockObjClass, entity_type: cg.MockObjClass, nspanel_var=None):
     global item_counter
     card_var_str = card_variable.__str__()
 
@@ -925,7 +927,20 @@ def gen_card_entities(entities_config, card_class: cg.MockObjClass, card_variabl
             cg.add(card_variable.add_item(entity_class))
             continue
 
-        entity_id = get_entity_id(entity_config.get(CONF_ENTITY_ID))
+        # Handle 'empty' pseudo-entity - creates a ScreensaverEntityItem with no HA subscription
+        # For 'empty', create the entity inline since it's not in the global entity_ids dict
+        is_empty_entity = entity_config.get(CONF_ENTITY_ID) == 'empty'
+        if is_empty_entity:
+            # Generate unique entity variable name for this empty entity
+            empty_entity_var = f"{variable_name}_empty_entity"
+            # Create entity inline without subscribing to HA
+            if nspanel_var is not None:
+                cg.add(cg.RawExpression(f"auto {empty_entity_var} = {nspanel_var}->create_entity(\"empty\")"))
+            else:
+                cg.add(cg.RawExpression(f"auto {empty_entity_var} = id(nspanel)->create_entity(\"empty\")"))
+            entity_id = cg.MockObj(empty_entity_var)
+        else:
+            entity_id = get_entity_id(entity_config.get(CONF_ENTITY_ID))
 
         # Extract name and value, checking if they're lambdas or static values
         name_value = entity_config.get(CONF_CARD_ENTITIES_NAME, "")
@@ -1379,6 +1394,12 @@ async def to_code(config):
             # - Column: reads icon(+2), color(+3), value(+5) - displayName is ignored
             # - Bottom: reads icon(+2), color(+3), name(+4), value(+5) - all fields used
             # - Under clock: reads intName(+1), icon(+2), color(+3) - name/value ignored
+            #
+            # Items vector positions (first item is often a placeholder):
+            # - Column: positions 1-4 (4 items)
+            # - Bottom: positions 5-9 (5 items)
+            # - Under clock: positions 10-14 (5 items)
+            # These offsets are defined as enum values in screensaver_section
 
             # Process entities_column
             if CONF_SCREENSAVER2_ENTITIES_COLUMN in card_config:
@@ -1386,28 +1407,34 @@ async def to_code(config):
                     card_config[CONF_SCREENSAVER2_ENTITIES_COLUMN],
                     page_info[2],
                     card_class,
-                    ScreensaverEntityItem)
+                    ScreensaverEntityItem,
+                    nspanel)
+
             # Process entities_bottom
             if CONF_SCREENSAVER2_ENTITIES_BOTTOM in card_config:
                 gen_card_entities(
                     card_config[CONF_SCREENSAVER2_ENTITIES_BOTTOM],
                     page_info[2],
                     card_class,
-                    ScreensaverEntityItem)
+                    ScreensaverEntityItem,
+                    nspanel)
+
             # Process entities_under_clock
             if CONF_SCREENSAVER2_ENTITIES_UNDER_CLOCK in card_config:
                 gen_card_entities(
                     card_config[CONF_SCREENSAVER2_ENTITIES_UNDER_CLOCK],
                     page_info[2],
                     card_class,
-                    ScreensaverEntityItem)
+                    ScreensaverEntityItem,
+                    nspanel)
         else:
             # Handle regular screensaver and all other card types
             gen_card_entities(
                 card_config.get(CONF_CARD_ENTITIES, []),
                 page_info[2],
                 card_class,
-                page_info[3])
+                page_info[3],
+                nspanel)
 
         cg.add(cg.RawStatement("}"))
 
