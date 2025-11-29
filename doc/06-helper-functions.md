@@ -395,49 +395,93 @@ entities:
       return color::yellow;  // fallback
 ```
 
-**Example - Screensaver2 Weather Forecast:**
+**Example - Screensaver2 Weather Forecast with Direct Updates:**
+
+This example uses `homeassistant.action` to fetch weather forecast data and directly update screensaver items using `get_screensaver_item()`. This approach avoids creating intermediate sensor entities and prevents attribute subscription issues.
+
 ```yaml
-pages:
-  - type: screensaver2
-    alternative_layout: true
+# Define a script to fetch and update weather data
+script:
+  - id: weather_forecast_update
+    mode: single
+    then:
+      - homeassistant.action:
+          action: weather.get_forecasts
+          data:
+            entity_id: weather.forecast_home
+            type: daily
+          capture_response: true
+          on_success:
+            - lambda: |-
+                using namespace esphome::nspanel_lovelace;
+
+                // Parse the first forecast day
+                JsonObjectConst forecast_data = response["response"]["weather.forecast_home"]["forecast"][0];
+                std::string condition = forecast_data["condition"].as<std::string>();
+                float temp_min = forecast_data["templow"].as<float>();
+                float temp_max = forecast_data["temperature"].as<float>();
+
+                // Update temperature display (first item in entities_column)
+                auto temp_item = id(nspanel)->get_screensaver_item(
+                  screensaver_section::entities_column, 0);
+                if (temp_item != nullptr) {
+                  char buf[16];
+                  snprintf(buf, sizeof(buf), "%.1f:%.1f", temp_min, temp_max);
+                  temp_item->set_value(buf);
+
+                  // Look up and set weather icon
+                  Icon icon{};
+                  if (try_get_value(WEATHER_ICON_MAP, icon, condition.c_str())) {
+                    temp_item->set_icon_value(icon.value);
+                    temp_item->set_icon_color(icon.color);
+                  } else {
+                    temp_item->set_icon_value(icon_t::weather_sunny);
+                    temp_item->set_icon_color(color::rgb(255, 255, 0));
+                  }
+                }
+
+                // Trigger screensaver update
+                id(nspanel)->update_screensaver();
+
+# Screensaver configuration with empty placeholder entities
+cards:
+  screensaver:
+    type: screensaver2
+    time_id: homeassistant_time
+    wake_target: home
+    time_format: '%H:%M'
+    date_format: '%d/%m'
+
     entities_column:
-      # Today's forecast
-      - entity_id: sensor.weather_forecast_today
-        name: "Today"
-        # Get condition from attributes and map to icon
-        icon: !lambda |-
-          auto condition = attr(ha_attr_type::condition, "");
-          if (!condition.empty()) {
-            Icon icon{};
-            if (try_get_value(WEATHER_ICON_MAP, icon, condition)) {
-              return icon.value;
-            }
-          }
-          return icon_t::weather_sunny;
+      # Weather forecast - updated by script, not HA entity
+      - entity_id: empty  # Placeholder entity (no HA subscription)
+        name: " "
+        icon: weather-sunny
+        value: " "
 
-        color: !lambda |-
-          auto condition = attr(ha_attr_type::condition, "");
-          if (!condition.empty()) {
-            Icon icon{};
-            if (try_get_value(WEATHER_ICON_MAP, icon, condition)) {
-              return color::rgb565(icon.color);
-            }
-          }
-          return color::yellow;
-
-        # Show temperature range
+      # Outdoor temperature - normal HA entity
+      - entity_id: sensor.outdoor_temperature
+        name: "Outside"
+        icon: thermometer
         value: !lambda |-
-          auto temp_min = attr(ha_attr_type::temperature_min, "");
-          auto temp_max = attr(ha_attr_type::temperature_max, "");
+          return x + "°C";
 
-          if (!temp_min.empty() && !temp_max.empty()) {
-            auto min_val = value_or_default(temp_min, 0.0);
-            auto max_val = value_or_default(temp_max, 0.0);
-            return std::to_string((int)min_val) + "°-" + std::to_string((int)max_val) + "°";
-          }
-
-          return std::string("N/A");
+# Subscribe to weather entity state to trigger updates
+sensor:
+  - platform: homeassistant
+    id: weather_home_state
+    entity_id: weather.forecast_home
+    on_value:
+      then:
+        - script.execute: weather_forecast_update
 ```
+
+**Key Points:**
+
+1. **Empty Entity**: Use `entity_id: empty` to create placeholder items that won't subscribe to Home Assistant entities
+2. **Direct Updates**: Use `get_screensaver_item()` to get a pointer to specific screensaver items
+3. **Trigger Updates**: Call `update_screensaver()` after modifying items to push changes to the display
+4. **Weather Icon Lookup**: Use `try_get_value(WEATHER_ICON_MAP, icon, condition.c_str())` to map condition strings to icons
 
 **Usage Notes:**
 
@@ -483,6 +527,212 @@ color: !lambda |-
   if (temp > 10.0) return color::yellow;   // Mild
   if (temp > 0.0) return color::cyan;      // Cold
   return color::blue;                       // Freezing
+```
+
+---
+
+## Screensaver Direct Access Functions
+
+These functions allow you to directly manipulate screensaver items from lambdas, useful for updating items that aren't tied to Home Assistant entities.
+
+### get_screensaver_item
+
+Get a pointer to a specific screensaver item for direct manipulation.
+
+```cpp
+ScreensaverEntityItem* get_screensaver_item(screensaver_section section, size_t index)
+```
+
+**Parameters:**
+- `section` - Which section of the screensaver (see screensaver_section enum)
+- `index` - Index within that section (0-based)
+
+**Returns:** Pointer to `ScreensaverEntityItem` or `nullptr` if not found
+
+**Screensaver Sections:**
+
+| Section | Enum Value | Max Items | Display Location |
+|---------|-----------|-----------|------------------|
+| entities_column | `screensaver_section::entities_column` | 4 | Left column |
+| entities_bottom | `screensaver_section::entities_bottom` | 6 | Bottom row |
+| entities_under_clock | `screensaver_section::entities_under_clock` | 5 | Under clock |
+
+**Item Methods:**
+
+Once you have a pointer to an item, you can call these methods:
+
+```cpp
+item->set_value(const std::string &value)           // Set display value
+item->set_icon_value(const icon_char_t *icon)       // Set icon character
+item->set_icon_color(std::array<uint8_t, 3> rgb)   // Set icon color (RGB888)
+item->set_icon_color(uint16_t rgb565)               // Set icon color (RGB565)
+```
+
+**Example:**
+```yaml
+lambda: |-
+  using namespace esphome::nspanel_lovelace;
+
+  // Get the first item in the column
+  auto item = id(nspanel)->get_screensaver_item(
+    screensaver_section::entities_column, 0);
+
+  if (item != nullptr) {
+    item->set_value("25.3°C");
+    item->set_icon_value(icon_t::thermometer);
+    item->set_icon_color(color::rgb(255, 0, 0));
+  }
+```
+
+### update_screensaver
+
+Trigger a screensaver display update after modifying items.
+
+```cpp
+void update_screensaver()
+```
+
+**Important:** Always call this after modifying screensaver items to push changes to the display.
+
+**Example:**
+```yaml
+lambda: |-
+  using namespace esphome::nspanel_lovelace;
+
+  auto item = id(nspanel)->get_screensaver_item(
+    screensaver_section::entities_bottom, 2);
+
+  if (item != nullptr) {
+    item->set_value("Updated!");
+  }
+
+  // Push changes to display
+  id(nspanel)->update_screensaver();
+```
+
+### Empty Entity Placeholders
+
+Use `entity_id: empty` in screensaver configurations to create placeholder items that:
+- Don't subscribe to any Home Assistant entity (no network overhead)
+- Don't display default icon/name/value
+- Can be fully controlled from lambdas and scripts
+
+**Example:**
+```yaml
+cards:
+  screensaver:
+    type: screensaver2
+    entities_column:
+      # Placeholder for script-controlled data
+      - entity_id: empty
+        name: " "
+        icon: alert-circle
+        value: " "
+```
+
+**Use Cases:**
+1. **Weather Forecasts**: Fetch data from `weather.get_forecasts` and update directly
+2. **Calculated Values**: Display computed values that don't exist as HA entities
+3. **Custom Data Sources**: Integrate data from non-HA sources
+4. **Dynamic Dashboards**: Change what's displayed based on context
+
+### Complete Example - Multi-Source Weather Display
+
+```yaml
+script:
+  - id: weather_update
+    mode: single
+    then:
+      - homeassistant.action:
+          action: weather.get_forecasts
+          data:
+            entity_id: weather.forecast_home
+            type: hourly
+          capture_response: true
+          on_success:
+            - lambda: |-
+                using namespace esphome::nspanel_lovelace;
+
+                // Parse forecast data
+                JsonObjectConst forecast = response["response"]["weather.forecast_home"]["forecast"][0];
+                std::string condition = forecast["condition"].as<std::string>();
+                float temp_max = forecast["temperature"].as<float>();
+                float wind_speed = forecast["wind_speed"].as<float>();
+                float precipitation = forecast["precipitation"].as<float>();
+
+                // Update temperature item
+                auto temp_item = id(nspanel)->get_screensaver_item(
+                  screensaver_section::entities_column, 0);
+                if (temp_item != nullptr) {
+                  char buf[16];
+                  snprintf(buf, sizeof(buf), "%.1f°C", temp_max);
+                  temp_item->set_value(buf);
+
+                  Icon icon{};
+                  if (try_get_value(WEATHER_ICON_MAP, icon, condition.c_str())) {
+                    temp_item->set_icon_value(icon.value);
+                    temp_item->set_icon_color(icon.color);
+                  }
+                }
+
+                // Update wind speed with color gradient
+                auto wind_item = id(nspanel)->get_screensaver_item(
+                  screensaver_section::entities_column, 1);
+                if (wind_item != nullptr) {
+                  char buf[16];
+                  snprintf(buf, sizeof(buf), "%.1f km/h", wind_speed);
+                  wind_item->set_value(buf);
+
+                  // HSV gradient: green (low wind) to red (high wind)
+                  auto rgb_vec = hsv2rgb(max(20.f - wind_speed, 0.f)/30.f, 1.0, 0.8);
+                  std::array<uint8_t, 3> rgb = {rgb_vec[0], rgb_vec[1], rgb_vec[2]};
+                  wind_item->set_icon_color(rgb);
+                }
+
+                // Update precipitation with threshold color
+                auto precip_item = id(nspanel)->get_screensaver_item(
+                  screensaver_section::entities_column, 2);
+                if (precip_item != nullptr) {
+                  char buf[16];
+                  snprintf(buf, sizeof(buf), "%.1f mm", precipitation);
+                  precip_item->set_value(buf);
+
+                  if (precipitation > 2.0) {
+                    precip_item->set_icon_color(color::rgb(128, 0, 0));  // Red
+                  } else {
+                    precip_item->set_icon_color(color::rgb(0, 128, 128));  // Cyan
+                  }
+                }
+
+                // Push all changes to display
+                id(nspanel)->update_screensaver();
+
+sensor:
+  - platform: homeassistant
+    id: weather_state
+    entity_id: weather.forecast_home
+    on_value:
+      then:
+        - script.execute: weather_update
+
+cards:
+  screensaver:
+    type: screensaver2
+    entities_column:
+      - entity_id: empty
+        name: " "
+        icon: weather-sunny
+        value: " "
+
+      - entity_id: empty
+        name: " "
+        icon: weather-windy
+        value: " "
+
+      - entity_id: empty
+        name: " "
+        icon: water
+        value: " "
 ```
 
 ---

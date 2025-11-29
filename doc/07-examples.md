@@ -814,6 +814,198 @@ cards:
 
 ---
 
+## Weather Dashboard with Direct Updates
+
+Display weather forecast data using `homeassistant.action` and direct screensaver updates. This approach avoids creating intermediate sensor entities and handles attribute subscription limitations.
+
+```yaml
+esphome:
+  name: nspanel_weather
+  on_boot:
+    then:
+      # Update weather on startup
+      - delay: 10s
+      - script.execute: weather_forecast_update
+
+# Script to fetch and display weather forecast
+script:
+  - id: weather_forecast_update
+    mode: single
+    then:
+      - homeassistant.action:
+          action: weather.get_forecasts
+          data:
+            entity_id: weather.forecast_home
+            type: daily
+          capture_response: true
+          on_success:
+            - lambda: |-
+                using namespace esphome::nspanel_lovelace;
+
+                // Parse the first forecast day
+                JsonObjectConst forecast_data = response["response"]["weather.forecast_home"]["forecast"][0];
+                std::string condition = forecast_data["condition"].as<std::string>();
+                float temp_min = forecast_data["templow"].as<float>();
+                float temp_max = forecast_data["temperature"].as<float>();
+                float wind_speed = forecast_data["wind_speed"].as<float>();
+                float precipitation = forecast_data["precipitation"].as<float>();
+
+                ESP_LOGD("weather", "Forecast: %s, temp %.1f-%.1f, wind %.1f km/h, precip %.1f mm",
+                  condition.c_str(), temp_min, temp_max, wind_speed, precipitation);
+
+                // Update temperature display (first item in entities_column)
+                auto temp_item = id(nspanel)->get_screensaver_item(
+                  screensaver_section::entities_column, 0);
+                if (temp_item != nullptr) {
+                  char buf[16];
+                  snprintf(buf, sizeof(buf), "%.1f:%.1f", temp_min, temp_max);
+                  temp_item->set_value(buf);
+
+                  // Look up and set weather icon
+                  Icon icon{};
+                  if (try_get_value(WEATHER_ICON_MAP, icon, condition.c_str())) {
+                    temp_item->set_icon_value(icon.value);
+                    temp_item->set_icon_color(icon.color);
+                  } else {
+                    ESP_LOGW("weather", "No icon found for condition '%s'", condition.c_str());
+                    temp_item->set_icon_value(icon_t::weather_sunny);
+                    temp_item->set_icon_color(color::rgb(255, 255, 0));
+                  }
+                }
+
+                // Update wind speed (third item in entities_column)
+                auto wind_item = id(nspanel)->get_screensaver_item(
+                  screensaver_section::entities_column, 2);
+                if (wind_item != nullptr) {
+                  char buf[16];
+                  snprintf(buf, sizeof(buf), "%.1f km/h", wind_speed);
+                  wind_item->set_value(buf);
+
+                  // Color gradient based on wind speed (green = calm, red = windy)
+                  auto rgb_vec = hsv2rgb(max(20.f - wind_speed, 0.f)/30.f, 1.0, 0.8);
+                  std::array<uint8_t, 3> rgb = {rgb_vec[0], rgb_vec[1], rgb_vec[2]};
+                  wind_item->set_icon_color(rgb);
+                }
+
+                // Update precipitation (fourth item in entities_column)
+                auto precip_item = id(nspanel)->get_screensaver_item(
+                  screensaver_section::entities_column, 3);
+                if (precip_item != nullptr) {
+                  char buf[16];
+                  snprintf(buf, sizeof(buf), "%.1f mm", precipitation);
+                  precip_item->set_value(buf);
+
+                  // Color based on precipitation amount
+                  if (precipitation > 2.0) {
+                    precip_item->set_icon_color(color::rgb(128, 0, 0));  // Red
+                  } else {
+                    precip_item->set_icon_color(color::rgb(0, 128, 128));  // Cyan
+                  }
+                }
+
+                // Trigger screensaver update
+                id(nspanel)->update_screensaver();
+
+# Subscribe to weather entity state to trigger updates
+sensor:
+  - platform: homeassistant
+    id: weather_home_state
+    entity_id: weather.forecast_home
+    on_value:
+      then:
+        - script.execute: weather_forecast_update
+
+<<: !include nspanel-base.yaml
+
+nspanel_lovelace:
+  id: nspanel
+  sleep_timeout: 30
+  default_card: screensaver
+
+  cards:
+    screensaver:
+      type: screensaver2
+      time_id: homeassistant_time
+      wake_target: home
+      time_format: '%H:%M'
+      date_format: '%d/%m'
+
+      # Column entities (4 max) - icon + color + name + value
+      entities_column:
+        # Weather forecast - updated by script
+        - entity_id: empty
+          name: " "
+          icon: weather-sunny
+          value: " "
+
+        # Outdoor temperature - normal HA entity
+        - entity_id: sensor.outdoor_temperature
+          name: " "
+          icon: gate-arrow-right
+          value: !lambda |-
+            return x + "°C";
+
+        # Wind speed - updated by script
+        - entity_id: empty
+          name: " "
+          icon: weather-windy
+          value: " "
+
+        # Precipitation - updated by script
+        - entity_id: empty
+          name: " "
+          icon: water
+          value: " "
+
+      # Bottom line entities (6 max)
+      entities_bottom:
+        - entity_id: light.living_room
+          name: "Living"
+          icon: sofa
+          color: !lambda |-
+            if (x == "on") return color::yellow;
+            return color::dark_gray;
+
+        - entity_id: light.bedroom
+          name: "Bedroom"
+          icon: bed
+          color: !lambda |-
+            if (x == "on") return color::yellow;
+            return color::dark_gray;
+
+      # Under clock entities (5 max)
+      entities_under_clock:
+        - entity_id: binary_sensor.front_door
+          icon: door
+          color: !lambda |-
+            if (x == "on") return color::red;
+            return color::green;
+
+    home:
+      type: entities
+      title: "Home"
+      nav_left:
+        entity_id: navigate.screensaver
+      nav_right:
+        entity_id: navigate.lights
+
+      entities:
+        - entity_id: climate.living_room
+        - entity_id: cover.blinds
+        - entity_id: lock.front_door
+```
+
+**Key Features:**
+
+1. **Empty Entities**: Use `entity_id: empty` for weather items controlled by the script
+2. **Automatic Updates**: Weather updates triggered when HA weather entity state changes
+3. **Direct Manipulation**: Script directly updates screensaver items using `get_screensaver_item()`
+4. **Color Gradients**: Dynamic colors based on values (wind speed, precipitation)
+5. **Weather Icon Mapping**: Uses `WEATHER_ICON_MAP` to convert condition strings to icons
+6. **Error Handling**: Logs warnings when conditions aren't found in the map
+
+---
+
 ## Next Steps
 
 - [Getting Started](01-getting-started.md) - Set up your first configuration

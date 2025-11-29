@@ -102,6 +102,38 @@ entities:
     color: red                    # Icon color (string, hex, or lambda)
 ```
 
+### Special Entity IDs
+
+**Empty Placeholder (`entity_id: empty`)**
+
+For screensaver2 cards, you can use `entity_id: empty` to create placeholder items that don't subscribe to Home Assistant entities. These are useful for displaying data that's updated directly from scripts or lambdas.
+
+```yaml
+cards:
+  screensaver:
+    type: screensaver2
+    entities_column:
+      # Placeholder for script-controlled data
+      - entity_id: empty
+        name: " "
+        icon: weather-sunny
+        value: " "
+```
+
+**Benefits:**
+- No Home Assistant entity subscription (reduces network overhead)
+- No automatic updates from HA state changes
+- Full control from lambdas using `get_screensaver_item()`
+- Ideal for weather forecasts, calculated values, and custom data sources
+
+**Use Cases:**
+1. Weather forecasts fetched from `weather.get_forecasts`
+2. Calculated values that don't exist as HA entities
+3. Data from non-Home Assistant sources
+4. Dynamic content controlled by scripts
+
+See [Helper Functions - Screensaver Direct Access](06-helper-functions.md#screensaver-direct-access-functions) for examples.
+
 ### Multi-Entity Dependencies
 
 Subscribe to changes from multiple entities:
