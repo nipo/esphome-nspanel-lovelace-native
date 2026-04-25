@@ -237,8 +237,9 @@ protected:
       void (NSPanelLovelace::*callback)(std::string, std::string, std::string),
       std::string entity_id, std::string attribute) {
     auto f = std::bind(callback, this, entity_id, attribute, std::placeholders::_1);
+    std::function<void(const std::string &)> func = [f](const std::string &state) { f(state); };
     api::global_api_server->
-      subscribe_home_assistant_state(entity_id, optional<std::string>(attribute), f);
+      subscribe_home_assistant_state(entity_id, optional<std::string>(attribute), std::move(func));
   }
 
   bool process_data_();

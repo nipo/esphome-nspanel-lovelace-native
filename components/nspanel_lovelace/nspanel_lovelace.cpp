@@ -30,38 +30,22 @@ namespace esphome {
 namespace nspanel_lovelace {
 
 // Use PSRAM for ArduinoJson (if available, otherwise use normal malloc)
-struct SpiRamAllocator
-#if ESPHOME_VERSION_CODE >= VERSION_CODE(2025,7,0)
- : ArduinoJson::Allocator
-#endif
-{
-  void* allocate(size_t size)
-#if ESPHOME_VERSION_CODE >= VERSION_CODE(2025,7,0)
-  override
-#endif
-  {
+struct SpiRamAllocator : ArduinoJson::Allocator {
+  void* allocate(size_t size) override {
    if (psram_available())
      return heap_caps_malloc(size, MALLOC_CAP_SPIRAM);
    else
      return malloc(size);
   }
 
-  void deallocate(void* pointer)
-#if ESPHOME_VERSION_CODE >= VERSION_CODE(2025,7,0)
-  override
-#endif
-  {
+  void deallocate(void* pointer) override {
     if (psram_available())
       heap_caps_free(pointer);
     else
-      return free(pointer);
+      free(pointer);
   }
 
-  void* reallocate(void* ptr, size_t new_size)
-#if ESPHOME_VERSION_CODE >= VERSION_CODE(2025,7,0) 
-  override
-#endif
-  {
+  void* reallocate(void* ptr, size_t new_size) override {
     if (psram_available())
       return heap_caps_realloc(ptr, new_size, MALLOC_CAP_SPIRAM);
     else
@@ -2309,39 +2293,27 @@ void NSPanelLovelace::call_ha_service_(
     const std::map<std::string, std::string> &data,
     const std::map<std::string, std::string> &data_template) {
   api::HomeassistantActionRequest resp;
-  #if ESPHOME_VERSION_CODE >= VERSION_CODE(2025,8,0)
-    resp.set_service(esphome::StringRef(service));
-  #else
-    resp.service = service;
-  #endif
+  resp.service = StringRef(service);
 
   #if ESPHOME_LOG_LEVEL >= ESPHOME_LOG_LEVEL_DEBUG
     auto it = data.find(to_string(ha_attr_type::entity_id));
-    if (it == data.end())
+    if (it != data.end())
       ESP_LOGD(TAG, "Call HA: %s -> %s", service.c_str(), it->second.c_str());
     else
       ESP_LOGD(TAG, "Call HA: %s", service.c_str());
   #endif
 
+  resp.data.init(data.size());
   for (auto &it : data) {
-    api::HomeassistantServiceMap kv;
-    #if ESPHOME_VERSION_CODE >= VERSION_CODE(2025,8,0)
-      kv.set_key(esphome::StringRef(it.first));
-    #else
-      kv.key = it.first;
-    #endif
-    kv.value = it.second;
-    resp.data.push_back(kv);
+    auto &kv = resp.data.emplace_back();
+    kv.key = StringRef(it.first);
+    kv.value = StringRef(it.second);
   }
+  resp.data_template.init(data_template.size());
   for (auto &it : data_template) {
-    api::HomeassistantServiceMap kv;
-    #if ESPHOME_VERSION_CODE >= VERSION_CODE(2025,8,0)
-      kv.set_key(esphome::StringRef(it.first));
-    #else
-      kv.key = it.first;
-    #endif
-    kv.value = it.second;
-    resp.data_template.push_back(kv);
+    auto &kv = resp.data_template.emplace_back();
+    kv.key = StringRef(it.first);
+    kv.value = StringRef(it.second);
   }
 
   api::global_api_server->send_homeassistant_action(resp);
@@ -2490,11 +2462,7 @@ void NSPanelLovelace::on_weather_forecast_update_(std::string entity_id, std::st
   if (this->screensaver_ == nullptr) return;
   // todo: check if we are on the screensaver otherwise don't update
   // todo: implement color updates: "color~background~tTime~timeAMPM~tDate~tMainText~tForecast1~tForecast2~tForecast3~tForecast4~tForecast1Val~tForecast2Val~tForecast3Val~tForecast4Val~bar~tMainTextAlt2~tTimeAdd"
-#if ESPHOME_VERSION_CODE >= VERSION_CODE(2025,7,0)
   ArduinoJson::JsonDocument filter;
-#else
-  ArduinoJson::StaticJsonDocument<200> filter;
-#endif
   filter[0]["datetime"] = true;
   filter[0]["condition"] = true;
   filter[0]["temperature"] = true;
@@ -2507,12 +2475,8 @@ void NSPanelLovelace::on_weather_forecast_update_(std::string entity_id, std::st
   // Note: Unfortunately the json received is nearly 6KB!
   //       We filter the variables to consume less but it is still a lot,
   //       so we need to allocate an appropriate amount of memory to read it.
-#if ESPHOME_VERSION_CODE >= VERSION_CODE(2025,7,0)
   static SpiRamAllocator allocator;
   JsonDocument doc(&allocator);
-#else
-  BasicJsonDocument<SpiRamAllocator> doc(psram_available() ? 7680 : 6144);
-#endif
   ArduinoJson::DeserializationError error = ArduinoJson::deserializeJson(
     doc, forecast_json, DeserializationOption::Filter(filter));
   App.feed_wdt();

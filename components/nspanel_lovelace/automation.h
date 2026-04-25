@@ -25,7 +25,7 @@ class NotifyOnScreensaverAction : public Action<Ts...> {
   TEMPLATABLE_VALUE(std::string, message)
   TEMPLATABLE_VALUE(uint32_t, timeout_ms)
 
-  void play(Ts... x) override {
+  void play(const Ts &...x) override {
     auto heading = this->heading_.value(x...);
     auto message = this->message_.value(x...);
     auto timeout = this->timeout_ms_.has_value() ? this->timeout_ms_.value(x...) : 0;
@@ -44,7 +44,7 @@ class SetDisplayBrightnessAction : public Action<Ts...> {
   TEMPLATABLE_VALUE(uint8_t, active)
   TEMPLATABLE_VALUE(uint8_t, inactive)
 
-  void play(Ts... x) override {
+  void play(const Ts &...x) override {
     auto active = this->active_.has_value() ? this->active_.value(x...) : UINT8_MAX;
     auto inactive = this->inactive_.has_value() ? this->inactive_.value(x...) : UINT8_MAX;
     this->parent_->set_display_dim(inactive, active);
@@ -61,7 +61,7 @@ class UploadTftAction : public Action<Ts...> {
 
   TEMPLATABLE_VALUE(std::string, url)
 
-  void play(Ts... x) override {
+  void play(const Ts &...x) override {
     auto url = this->url_.value(x...);
     this->parent_->upload_tft(url);
   }
