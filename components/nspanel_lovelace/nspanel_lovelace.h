@@ -14,6 +14,7 @@
 #include "esphome/core/automation.h"
 #include "esphome/core/component.h"
 #include "esphome/core/preferences.h"
+#include "esphome/core/string_ref.h"
 #include "esphome/components/uart/uart.h"
 #include "esphome/components/api/custom_api_device.h"
 
@@ -53,7 +54,7 @@ PACK(struct NSPanelRestoreState {
   uint8_t display_inactive_dim_ = 50;
 });
 
-class NSPanelLovelace : public Component, public uart::UARTDevice, protected api::CustomAPIDevice {
+class NSPanelLovelace : public Component, public uart::UARTDevice, public api::CustomAPIDevice {
 public:
   // Delay in milliseconds between sending pageType command and data update command
   // This gives the HMI time to process the page change before receiving data
@@ -234,10 +235,12 @@ protected:
   void send_nextion_command_(const std::string &command);
 
   void subscribe_homeassistant_state_attr(
-      void (NSPanelLovelace::*callback)(std::string, std::string, std::string),
-      std::string entity_id, std::string attribute) {
-    auto f = std::bind(callback, this, entity_id, attribute, std::placeholders::_1);
-    std::function<void(const std::string &)> func = [f](const std::string &state) { f(state); };
+      void (NSPanelLovelace::*callback)(const std::string &, const std::string &, const std::string &),
+      const std::string &entity_id, const std::string &attribute) {
+    std::function<void(StringRef)> func =
+      [this, callback, entity_id, attribute](StringRef state) {
+        (this->*callback)(entity_id, attribute, state.str());
+      };
     api::global_api_server->
       subscribe_home_assistant_state(entity_id, optional<std::string>(attribute), std::move(func));
   }
@@ -299,14 +302,14 @@ protected:
     const std::string& service,
     const std::map<std::string, std::string> &data,
     const std::map<std::string, std::string> &data_template = {});
-  void on_entity_state_update_(std::string entity_id, std::string state);
+  void on_entity_state_update_(const std::string &entity_id, StringRef state);
   void on_entity_attribute_update_(
-    std::string entity_id, std::string attr_name, std::string attr_value);
+    const std::string &entity_id, const std::string &attr_name, const std::string &attr_value);
 
-  void on_weather_state_update_(std::string entity_id, std::string state);
-  void on_weather_temperature_update_(std::string entity_id, std::string temperature);
-  void on_weather_temperature_unit_update_(std::string entity_id, std::string temperature_unit);
-  void on_weather_forecast_update_(std::string entity_id, std::string forecast_json);
+  void on_weather_state_update_(const std::string &entity_id, StringRef state);
+  void on_weather_temperature_update_(const std::string &entity_id, StringRef temperature);
+  void on_weather_temperature_unit_update_(const std::string &entity_id, StringRef temperature_unit);
+  void on_weather_forecast_update_(const std::string &entity_id, StringRef forecast_json);
   void send_weather_update_command_();
   std::string weather_entity_id_;
   std::string language_;

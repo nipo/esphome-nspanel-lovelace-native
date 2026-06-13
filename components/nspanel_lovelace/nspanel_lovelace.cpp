@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <functional>
 #include <memory>
 #include <stdio.h>
 #include <stdint.h>
@@ -2319,11 +2320,11 @@ void NSPanelLovelace::call_ha_service_(
   api::global_api_server->send_homeassistant_action(resp);
 }
 
-void NSPanelLovelace::on_entity_state_update_(std::string entity_id, std::string state) {
-  this->on_entity_attribute_update_(entity_id, to_string(ha_attr_type::state), state);
+void NSPanelLovelace::on_entity_state_update_(const std::string &entity_id, StringRef state) {
+  this->on_entity_attribute_update_(entity_id, to_string(ha_attr_type::state), state.str());
 }
-void NSPanelLovelace::on_entity_attribute_update_(std::string
-  entity_id, std::string attr, std::string attr_value) {
+void NSPanelLovelace::on_entity_attribute_update_(const std::string &entity_id,
+  const std::string &attr, const std::string &attr_value) {
   const int no_spam_timeout_ms = 300;
   
   auto entity = this->get_entity_(entity_id);
@@ -2348,7 +2349,10 @@ void NSPanelLovelace::on_entity_attribute_update_(std::string
   // If there are lots of entity attributes that update within a short time
   // then this will queue lots of commands unnecessarily.
   // This re-schedules updates every time one happens within a 200ms period.
-  this->set_timeout(entity_id, 200, [this, entity_id] () {
+  // A per-entity numeric id is derived from the entity_id hash so consecutive
+  // updates for the same entity cancel each other.
+  uint32_t timeout_id = static_cast<uint32_t>(std::hash<std::string>{}(entity_id));
+  this->set_timeout(timeout_id, 200, [this, entity_id] () {
     if (this->force_current_page_update_) return;
     auto page = this->page_mgr_.current_page();
     if (!page) return;
@@ -2433,30 +2437,31 @@ void NSPanelLovelace::send_weather_update_command_() {
   this->send_buffered_command_();
 }
 
-void NSPanelLovelace::on_weather_state_update_(std::string entity_id, std::string state) {
+void NSPanelLovelace::on_weather_state_update_(const std::string &entity_id, StringRef state) {
   if (this->screensaver_ == nullptr) return;
   auto item = this->screensaver_->get_item<WeatherItem>(0);
   if (item == nullptr) return;
-  item->set_icon_by_weather_condition(state);
+  item->set_icon_by_weather_condition(state.str());
   this->send_weather_update_command_();
 }
 
-void NSPanelLovelace::on_weather_temperature_update_(std::string entity_id, std::string temperature) {
+void NSPanelLovelace::on_weather_temperature_update_(const std::string &entity_id, StringRef temperature) {
   if (this->screensaver_ == nullptr) return;
   auto item = this->screensaver_->get_item<WeatherItem>(0);
   if (item == nullptr) return;
-  item->set_value(std::move(temperature));
+  item->set_value(temperature.str());
   this->send_weather_update_command_();
 }
 
-void NSPanelLovelace::on_weather_temperature_unit_update_(std::string entity_id, std::string temperature_unit) {
+void NSPanelLovelace::on_weather_temperature_unit_update_(const std::string &entity_id, StringRef temperature_unit) {
   if (this->screensaver_ == nullptr) return;
-  WeatherItem::temperature_unit = std::move(temperature_unit);
+  WeatherItem::temperature_unit = temperature_unit.str();
   this->screensaver_->set_items_render_invalid();
   this->send_weather_update_command_();
 }
 
-void NSPanelLovelace::on_weather_forecast_update_(std::string entity_id, std::string forecast_json) {
+void NSPanelLovelace::on_weather_forecast_update_(const std::string &entity_id, StringRef forecast_json_ref) {
+  std::string forecast_json = forecast_json_ref.str();
   ESP_LOGV(TAG, "Weather forecast update (%u): %zu %s",
     this->screensaver_ == nullptr, forecast_json.length(), forecast_json.c_str());
   if (this->screensaver_ == nullptr) return;
